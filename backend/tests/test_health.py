@@ -56,8 +56,10 @@ def test_api_health_reports_degraded_services():
 def test_phase_one_routes_exist():
     client = make_client(HealthyService())
     sources = client.get("/api/sources").json()
-    assert [source["provider"] for source in sources] == ["IMDb", "ComicK"]
-    assert sources[1]["status"] == "not_configured"
+    assert [source["provider"] for source in sources] == ["IMDb", "MangaDex", "ComicK"]
+    assert sources[1]["status"] == "available_not_checked"
+    assert "catalog.chapters" in sources[1]["capabilities"]
+    assert sources[2]["status"] == "not_configured"
     assert client.get("/api/catalog").json()["items"] == []
 
 

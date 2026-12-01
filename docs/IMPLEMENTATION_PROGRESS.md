@@ -192,3 +192,57 @@ From Windows PowerShell, run `scripts\windows\setup.ps1` once as needed and `scr
 - Cookie-based ComicK authentication: intentionally not implemented; official ComicK documentation rejects this integration method. Existing OAuth remains.
 - Chapter and episode provider discovery: incomplete. No undocumented endpoint has been guessed.
 - Project master prompt overall: incomplete; continue with officially documented, permitted sources and exact schemas.
+
+## Strict product correction and MangaDex discovery (2026-12-02)
+
+### Stage 1 — Repository audit
+
+- Inspected current Git branch and working tree (`main`, starting commit `493139a`, clean before edits), source tree, route and connector registry, canonical schemas and SQLite persistence, frontend navigation/search/import/status views, README and architecture/provider/API/Windows docs.
+- Baseline: backend 101 passed; frontend lint zero errors/five existing warnings; Next.js production build passed; read-only SQLite `PRAGMA integrity_check` returned `ok`.
+- Current `data/database/catalogdesk.sqlite3` was 1,400,832 bytes with the existing migration records, catalog collections and legacy auth-related collection names. No records, schema or settings were changed. Existing validated backup was retained.
+- Confirmed the main product gap: before this increment, the only active catalog provider adapters were IMDb and ComicK. Anime episode discovery from a live provider, universal source comparison and provider-backed completeness were not implemented. The Missing and Title Completion screens were local-field-gap views, not source crawlers; their labels were clarified.
+- ComicK personal-library synchronization and mutations existed in navigation and were visually prioritized. They remain in code but are no longer primary navigation or the default Import Queue experience.
+- ComicK Tools' cookie workflow was compared with current official ComicK docs. Current docs require OAuth for the Library API and explicitly say not to use a website session cookie as an API credential. Cookie input was therefore not implemented. The separate public Catalog API is documented by ComicK but its official explorer/schema returned HTTP 403; no routes were guessed.
+
+### Stage 2 — Product direction correction
+
+- Updated primary navigation to emphasize dashboard, discovery, manga, comics, anime/episodes, chapters, local gaps, scan completeness, duplicates, sources, local import queue and history. Removed Tools and ComicK Connections from primary navigation; settings still links to optional ComicK connection. No code or provider data was deleted.
+- Import Queue now lists local jobs independently and no longer calls ComicK library queues as a prerequisite. It links to Discovery instead of the ComicK add flow. ComicK personal-library operations remain optional legacy functionality outside the main path.
+- Updated Missing and Title Completion descriptions to state their true local-only behavior.
+
+### First safe core discovery increment — MangaDex
+
+- Added a public MangaDex v5 read-only connector. It searches titles, fetches title details and retrieves translated-language chapter feeds using the documented manga/feed API shape. It sends no cookies or credentials and never retrieves chapter image data.
+- Added explicit series import and selected-language chapter import to existing SQLite collections. Original/English/alternate title variants, author/artist, genres, stable provider IDs, provenance and raw observations are retained. Duplicate chapter uploads are grouped by canonical number/language while each source ID/observation remains separate.
+- Existing canonical chapter fields are not overwritten. Unnumbered records stay explicitly unnumbered. Provider request errors remain failed/unknown; a capped/paginated listing is marked incomplete, never treated as missing. A single import is capped at 10,000 source rows and one-request-per-second pace.
+- Added search UI controls for MangaDex, chapter preview, and explicit series/chapter metadata import; added MangaDex source monitoring. No database migration was needed.
+
+### Bugs found and fixed
+
+- Pagination cap test exposed that a defensive provider could return more rows than the requested page size; response acceptance now enforces the 10,000-row bound and reports incomplete coverage.
+- `original_title` normalization could fall back to English when MangaDex lacked a title in the exact original-language key. It now uses the source's original-language title or its romanization only; English remains separate.
+- Full regression first exposed an outdated source-list expectation after adding MangaDex and a stale frontend reference after the ComicK queue was removed from the import page. Both were fixed and full checks rerun.
+- Unnumbered chapter records were initially classified as special. They are now explicitly `un-numbered` rather than receiving an unsupported type.
+
+### Verification
+
+- Backend: `python -m pytest -q -p no:cacheprovider` — **108 passed, 1 dependency deprecation warning**.
+- Frontend: `npm run lint` — **0 errors, 5 existing warnings**; `npm run build` passed after stopping the dev server and includes updated `/search`, `/imports`, and `/sources` routes.
+- Live provider: MangaDex title search and English chapter-feed GETs succeeded on 2026-12-02. The CatalogDesk search → series import → chapter import flow also succeeded against the real public MangaDex API with isolated in-memory SQLite: 1 series, 18 canonical chapter rows from 19 source uploads, 20 external IDs and 20 raw observations. Isolated DB health passed. No writes touched `data/database/catalogdesk.sqlite3`.
+- Automated tests cover request shape, no cookies/ambient proxy use, title variants, author/artist/genre mapping, chapter data, duplicate source uploads, stable external IDs, provenance, manual verified-field protection, source failure, invalid IDs and incomplete pagination.
+- ComicK account/API requests were not performed. No anime provider was live-tested. The managed worker/backend/frontend were stopped and restarted with the Windows scripts. `/api/health` reported SQLite/job-queue health; the live OpenAPI document exposed the MangaDex chapter import route; `/`, `/search`, `/sources`, `/imports`, `/missing`, and `/title-completion` each returned HTTP 200. Both listeners were confirmed on `127.0.0.1`; the status script reported all three managed processes running. Read-only SQLite integrity remained `ok`, with no catalog rows changed.
+- Fixed `stop.ps1` for legacy backend process records with a null executable path. It now verifies the expected project Python path and stops a port-8000 uvicorn child only when it belongs to the verified CatalogDesk backend process. A clean stop/build/start cycle now succeeds. An initial build attempted while the dev server was running failed from `.next` output contention; after stopping managed processes, the full test script passed and the production build succeeded.
+
+### Files changed in this increment
+
+- Backend: new `app/connectors/manga/mangadex/` client/normalizer, `app/providers/mangadex.py`, `app/providers/registry.py`, `app/api/discovery_routes.py`, `app/api/routes.py`, new `tests/test_mangadex.py`, and `tests/test_health.py`.
+- Frontend: `src/app/search/page.tsx`, `src/app/imports/page.tsx`, `src/app/sources/page.tsx`, `src/app/missing/page.tsx`, `src/app/title-completion/page.tsx`, `src/app/globals.css`, and `src/components/app-header.tsx`.
+- Documentation: `README.md`, `docs/API.md`, `docs/PROVIDER_INTEGRATIONS.md`, `docs/WINDOWS_LOCAL_SETUP.md`, new `docs/PROJECT_AUDIT_2026-12-02.md`, and this file.
+
+### Current status and remaining work
+
+- MangaDex manga title/chapter discovery: implemented, automated-tested and live-verified for the exercised title and English feed. This does not verify all MangaDex titles, languages or future API availability.
+- ComicK website-cookie connection: blocked by current official authentication guidance and not implemented. Existing OAuth Library API remains available for optional legacy personal-library features; no live account test was run.
+- ComicK separate public Catalog API: not implemented until the official schema is retrievable and can be implemented without guessing.
+- Live anime episode title/runtime discovery, anime season completeness, Crunchyroll metadata import, generalized provider matching, provider-backed missing-content checks and recurring MangaDex jobs: not implemented.
+- No commit or push was made. `.env`, the live SQLite database, backups and local media remain untouched.

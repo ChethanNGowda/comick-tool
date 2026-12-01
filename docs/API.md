@@ -24,9 +24,12 @@ FastAPI OpenAPI docs are available at `http://127.0.0.1:8000/docs` while the loc
 | GET | `/api/catalog/{id}/compare` | Compare observations against canonical values |
 | GET | `/api/sources/{provider}/records/{provider_record_id}` | Provider observations |
 | GET | `/api/history`, `/api/catalog/{id}/history` | Audit history |
-| GET | `/api/search?source=all&q=...&media_type=manga` | Local UI merges catalog search with enabled IMDb and official ComicK title search; `source` supports `imdb`, `comick`, or `all`, and ComicK `media_type` supports manga/anime |
+| GET | `/api/search?source=all&q=...&media_type=manga` | Local UI merges catalog search with enabled IMDb, MangaDex and ComicK title lookup; `source` supports `imdb`, `mangadex`, `comick`, or `all`; MangaDex is manga-only |
 | POST | `/api/discovery/comick/{hid}/import` | Re-fetch an explicitly selected ComicK title by HID, create a local series with external ID/aliases/provenance, and save the raw provider observation atomically; requires `library:read` |
-| GET | `/api/sources`, `/api/sources/imdb` | Provider capabilities, licensing and monitoring |
+| POST | `/api/discovery/mangadex/{manga_id}/import` | Re-fetch a selected title from the public MangaDex API and import the series, title variants, stable UUID, provenance, and source observation. `content_kind` can be manga/manhwa/manhua/webtoon/comic/graphic_novel/light_novel/one_shot/doujinshi. |
+| GET | `/api/discovery/mangadex/{manga_id}/chapters?language=en` | Retrieve a paginated, language-filtered chapter metadata preview. Reports source total and pagination completeness; does not retrieve chapter images. |
+| POST | `/api/discovery/mangadex/{manga_id}/chapters/import` | Import the selected language's chapter numbers/titles/volumes/page counts/dates/scanlation groups and source IDs for an already imported MangaDex series. Duplicate uploads are grouped by number/language while individual provider IDs and observations are retained. Existing canonical metadata is not overwritten. |
+| GET | `/api/sources`, `/api/sources/imdb` | Provider capabilities, licensing and monitoring, including MangaDex request and pagination status |
 | GET | `/api/comick/status` | Safe ComicK OAuth connection status, profile, scopes, expiry and capabilities |
 | POST | `/api/comick/oauth/start` | Create state-bound PKCE authorization URL; request read and optional library-write scope |
 | GET | `/api/comick/oauth/callback` | Registered loopback OAuth callback; validates one-use state before code exchange |
@@ -54,6 +57,6 @@ IMDb imports use `IMDB_DATASET_DIR` (default project `data/imdb`) and official s
 
 Catalog request schemas live in `backend/app/schemas/catalog.py`. Standard validation errors return 422, CSRF/origin errors 403, invalid Host headers 400, duplicate/conflicting writes 409 and disabled IMDb operations 403. There are no authentication endpoints. Internal exceptions do not return tracebacks.
 
-ComicK OAuth configuration and operation limits are documented in [COMICK_INTEGRATION.md](COMICK_INTEGRATION.md). No ComicK account or live provider test is implied by these local route tests.
+ComicK OAuth configuration and operation limits are documented in [COMICK_INTEGRATION.md](COMICK_INTEGRATION.md). No ComicK account or live provider test is implied by these local route tests. MangaDex requests use its public metadata API from the backend; the connector is paced at one request per second and caps one chapter listing at 10,000 source rows. A capped or changing listing is marked incomplete and is never evidence that content is missing.
 
 ComicK batches contain only stable HIDs, approved library fields and item results; access and refresh tokens remain in the encrypted connection record and are never placed in job payloads. The local worker checks each title before writing, rechecks the persisted write grant before each item, records each result in SQLite, and continues past ordinary per-item failures. It verifies ambiguous writes by reading the entry; unresolved outcomes require manual review. `comick.library_mass_management` also supports approved `unfollow` items. It calls the documented `DELETE /me/library/{hid}` for the connected owner's follow only and reports success only after a follow-up GET returns 404. This operation removes the owner's follow record and may remove associated notes, rating, and custom-list membership. It does not delete catalog titles, chapters, or episodes. Authentication/permission/rate-limit failures pause the batch; uncertain deletes are never retried automatically.

@@ -18,9 +18,23 @@ foreach ($Entry in @($State.processes | Where-Object { $_.name -ne 'worker' })) 
     $Proc=Get-CimInstance Win32_Process -Filter "ProcessId = $($Entry.pid)" -ErrorAction SilentlyContinue
     if (-not $Proc) { continue }
     $Current=Get-Process -Id $Entry.pid -ErrorAction SilentlyContinue
-    if (-not $Current -or $Current.StartTime.ToUniversalTime().ToString('o') -ne $Entry.started -or $Proc.ExecutablePath -ne $Entry.path) { Write-Host "Skipping PID $($Entry.pid): process identity changed." -ForegroundColor Yellow; continue }
+    $ExpectedPath=if ($Entry.path) {$Entry.path} elseif ($Entry.name -eq 'backend') {$WorkerPython} else {$null}
+    if (-not $Current -or $Current.StartTime.ToUniversalTime().ToString('o') -ne $Entry.started -or ($ExpectedPath -and $Proc.ExecutablePath -ne $ExpectedPath)) { Write-Host "Skipping PID $($Entry.pid): process identity changed." -ForegroundColor Yellow; continue }
     if ($Entry.name -eq 'frontend' -and $Proc.CommandLine -notlike "*$Root\frontend\node_modules\next\dist\*") { Write-Host "Skipping PID $($Entry.pid): command does not match CatalogDesk." -ForegroundColor Yellow; continue }
     if ($Entry.name -eq 'backend' -and $Proc.CommandLine -notlike '*uvicorn app.main:app*') { Write-Host "Skipping PID $($Entry.pid): command does not match CatalogDesk." -ForegroundColor Yellow; continue }
+    if ($Entry.name -eq 'backend') {
+        # Older Windows starts may create a child Python process that owns the
+        # listener. Stop it only when it is an exact uvicorn descendant of this
+        # verified CatalogDesk launcher and is bound to the configured port.
+        $Listener=Get-NetTCPConnection -LocalPort 8000 -State Listen -ErrorAction SilentlyContinue | Select-Object -First 1
+        if ($Listener) {
+            $Child=Get-CimInstance Win32_Process -Filter "ProcessId = $($Listener.OwningProcess)" -ErrorAction SilentlyContinue
+            if ($Child -and [int]$Child.ParentProcessId -eq [int]$Entry.pid -and $Child.CommandLine -like '*uvicorn app.main:app*--host 127.0.0.1 --port 8000*') {
+                Stop-Process -Id $Child.ProcessId -Force
+                Write-Host "Stopped verified CatalogDesk backend listener $($Child.ProcessId)."
+            } elseif ($Child) { Write-Host "Leaving port 8000 listener PID $($Child.ProcessId) untouched; it is not a verified CatalogDesk child." -ForegroundColor Yellow }
+        }
+    }
     Stop-Process -Id $Entry.pid -Force; Write-Host "Stopped CatalogDesk $($Entry.name)."
 }
 Remove-Item -LiteralPath $StateFile -Force

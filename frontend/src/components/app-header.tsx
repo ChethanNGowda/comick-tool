@@ -4,7 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 
 const links = [
-  ["Home", "/"],
+  ["Dashboard", "/"],
   ["Discovery", "/search"],
   ["Manga & Manhwa", "/manga"],
   ["Comics & Webtoons", "/comics"],
@@ -12,10 +12,10 @@ const links = [
   ["Chapters", "/chapters"],
   ["Missing Content", "/missing"],
   ["Scan Completeness", "/scan"],
-  ["Tools", "/tools"],
+  ["Duplicates", "/duplicates"],
+  ["Sources", "/sources"],
   ["Import Queue", "/imports"],
   ["History", "/history"],
-  ["Connections", "/connections/comick"],
   ["Settings", "/settings"],
 ] as const;
 

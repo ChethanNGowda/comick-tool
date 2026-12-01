@@ -20,11 +20,13 @@ type SourceStatus = {
   field_coverage?: Record<string, string>;
 };
 type ComicKStatus = { configured: boolean; connected: boolean; status: string; granted_scopes?: string[]; capabilities?: { library_read: boolean; library_write: boolean; anime_episode_create: boolean; manga_chapter_publish: boolean }; catalog_search?: { status?: string; coverage_status?: string; pagination_status?: string; returned_record_count?: number; last_successful_request?: string | null; last_failed_request?: string | null } };
+type MangaDexStatus = { status: string; integration?: string; capabilities?: string[]; coverage_status?: string; pagination_status?: string; returned_record_count?: number; last_successful_request?: string | null; last_failed_request?: string | null; error_details?: string | null };
 
 
 export default function SourcesPage() {
   const [source, setSource] = useState<SourceStatus | null>(null);
   const [comick, setComick] = useState<ComicKStatus | null>(null);
+  const [mangadex, setMangaDex] = useState<MangaDexStatus | null>(null);
   const [error, setError] = useState("");
   useEffect(() => {
     apiFetch("/api/sources/imdb")
@@ -38,12 +40,24 @@ export default function SourcesPage() {
       if (!response.ok) throw new Error(`API returned ${response.status}`);
       return response.json();
     }).then(setComick).catch((reason: Error) => setError(reason.message));
+    apiFetch("/api/sources").then(async response => {
+      if (!response.ok) throw new Error(`API returned ${response.status}`);
+      return response.json();
+    }).then((sources: { provider: string }[]) => setMangaDex(sources.find(item => item.provider === "MangaDex") as MangaDexStatus | undefined ?? null))
+      .catch((reason: Error) => setError(reason.message));
   }, []);
 
-  return <main className="shell"><header><a className="brand" href="/"><span className="mark">C</span><span>CatalogDesk</span></a><nav><a href="/search">Search</a><a href="/connections/comick">Connections</a><a href="/sources">Sources</a></nav><span className="private">PRIVATE CATALOG</span></header>
+  return <main className="shell"><header><a className="brand" href="/"><span className="mark">C</span><span>CatalogDesk</span></a><nav><a href="/search">Discovery</a><a href="/settings">Provider settings</a><a href="/sources">Sources</a></nav><span className="private">PRIVATE CATALOG</span></header>
     <section className="page"><p className="eyebrow">SOURCE MONITORING</p><h1>Connected sources</h1><p className="intro">Check connector readiness, coverage and last import state.</p>
       {error && <div className="panel"><strong>Source status unavailable</strong><p className="muted">{error}. Start the API and its required services to load monitoring data.</p></div>}
       {!source && !error && <div className="panel muted">Loading source status…</div>}
+      <article className="panel"><div><span className="badge">{(mangadex?.status ?? "available_not_checked").toUpperCase()}</span><strong>MangaDex</strong></div>
+        <p className="muted">{mangadex?.integration ?? "Public read-only catalog API"} · No account or OAuth connection is required.</p>
+        <p className="muted">Capabilities: {mangadex?.capabilities?.join(", ") ?? "title search, title metadata, chapter metadata"}</p>
+        <p className="muted">Last successful request: {mangadex?.last_successful_request ?? "Not checked"} · Last failed request: {mangadex?.last_failed_request ?? "None recorded"}<br/>Records: {mangadex?.returned_record_count ?? 0} · Coverage: {mangadex?.coverage_status ?? "not checked"} · Pagination: {mangadex?.pagination_status ?? "not checked"}</p>
+        {mangadex?.error_details && <p role="alert" className="muted">Last source error: {mangadex.error_details}</p>}
+        <p className="muted">CatalogDesk reads title/chapter metadata only. It does not request chapter images. Rate-limited requests remain unverified until retry.</p>
+      </article>
       <article className="panel"><div><span className="badge">{(comick?.status ?? "checking").toUpperCase()}</span><strong>ComicK</strong></div>
         <p className="muted">Official OAuth Library API · {comick?.granted_scopes?.join(", ") ?? "not connected"}</p>
         <p className="muted">Library: {comick?.capabilities?.library_read ? "read enabled" : "read unavailable"} · Library writes: {comick?.capabilities?.library_write ? "enabled" : "not granted"} · Anime episode creation: disabled · Chapter publishing: unsupported</p>

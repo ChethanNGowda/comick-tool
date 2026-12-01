@@ -20,6 +20,8 @@ Start refuses occupied ports, launches the API, worker and frontend, saves proce
 
 No account setup is needed. The application opens directly to the dashboard. Browser mutations obtain a CSRF token automatically through the frontend; API clients should first call `GET /api/security/csrf`, retain its cookie, and send the returned value in `X-CSRF-Token` on mutations.
 
+MangaDex title/chapter discovery uses its public API and requires no account or API key. The backend sends requests with a CatalogDesk User-Agent and a conservative one-request-per-second pace. ComicK OAuth is separate and is only needed for ComicK Library API capabilities; CatalogDesk does not accept ComicK browser-session cookies. See [Provider integrations](PROVIDER_INTEGRATIONS.md).
+
 ## Status, stop and tests
 
 ```powershell

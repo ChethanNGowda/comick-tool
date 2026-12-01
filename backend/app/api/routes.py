@@ -2,6 +2,7 @@ from fastapi import APIRouter, HTTPException, Request, Response
 import re
 from datetime import UTC, datetime
 import structlog
+from pydantic import ValidationError
 
 from app.database.catalog import list_records
 
@@ -145,7 +146,21 @@ def local_status(request: Request) -> dict:
 def list_sources(request: Request) -> list[dict]:
     from app.connectors.anime.imdb.licensing import get_imdb_status
     comick = request.app.state.database["comick_connections"].find_one({"_id": "local-owner"})
-    return [imdb_status(request), {"provider": "ComicK", "category": "manga, comics and anime",
+    source_status = request.app.state.database["source_status"]
+    mangadex = (source_status.find_one({"source_id": "mangadex", "mode": "chapter_import"})
+                or source_status.find_one({"source_id": "mangadex", "mode": "chapter_list"})
+                or source_status.find_one({"source_id": "mangadex", "mode": "title_search"}) or {})
+    return [imdb_status(request), {"provider": "MangaDex", "category": "manga and chapter metadata",
+        "status": mangadex.get("status", "available_not_checked"),
+        "integration": "public MangaDex API v5; read-only metadata",
+        "capabilities": ["catalog.search", "catalog.title", "catalog.chapters"],
+        "last_successful_request": mangadex.get("last_successful_request"),
+        "last_failed_request": mangadex.get("last_failed_request"),
+        "returned_record_count": mangadex.get("returned_record_count", 0),
+        "coverage_status": mangadex.get("coverage_status", "not_checked"),
+        "pagination_status": mangadex.get("pagination_status", "not_checked"),
+        "error_details": mangadex.get("error_details"),
+        "manage_url": "/sources"}, {"provider": "ComicK", "category": "manga, comics and anime",
         "status": comick.get("status", "connected") if comick else ("not_configured" if not request.app.state.settings.comick_client_id else "not_connected"),
         "integration": "official OAuth 2.0 Library API", "manage_url": "/connections/comick"}]
 
@@ -185,12 +200,14 @@ def universal_search(request: Request, q: str, source: str = "imdb", limit: int 
     from app.connectors.anime.imdb.licensing import bulk_mode_ready, graphql_mode_ready
     from app.connectors.anime.imdb.repository import search_private_imdb_records
     from app.connectors.comick.client import CONNECTION_ID, ComicKAPIError
+    from app.connectors.manga.mangadex.client import MangaDexAPIError
+    from app.connectors.manga.mangadex.normalize import normalize_manga as normalize_mangadex
     from app.providers.registry import provider_adapter
 
     q = q.strip()
     if len(q) < 2:
         return {"query": q, "results": [], "sources_checked": [], "sources_not_checked": [], "errors": []}
-    if source not in {"imdb", "comick", "all"}:
+    if source not in {"imdb", "comick", "mangadex", "all"}:
         return {"query": q, "results": [], "sources_checked": [], "sources_not_checked": [source],
                 "errors": [{"source": source, "detail": "Source is not registered."}]}
     if media_type not in {"manga", "anime"}:
@@ -295,6 +312,53 @@ def universal_search(request: Request, q: str, source: str = "imdb", limit: int 
                 logger.error("comick_catalog_search_failed", error_type=type(exc).__name__)
                 not_checked.append("comick")
                 errors.append({"source": "comick", "detail": "ComicK search failed; check source monitoring and retry later."})
+
+    if source in {"mangadex", "all"}:
+        if media_type != "manga":
+            not_checked.append("mangadex")
+            errors.append({"source": "mangadex", "detail": "MangaDex provides manga and chapter metadata; it does not provide anime episode listings."})
+        else:
+            try:
+                adapter = provider_adapter("mangadex", settings, db)
+                rows = adapter.search_titles(q, "manga", min(limit, 20))
+                checked.append("mangadex")
+                observed = datetime.now(UTC).isoformat()
+                db["source_status"].update_one({"source_id": "mangadex", "mode": "title_search"}, {"$set": {
+                    "source_id": "mangadex", "mode": "title_search", "status": "success",
+                    "coverage_status": "bounded_search", "pagination_status": "not_applicable",
+                    "returned_record_count": len(rows), "last_successful_request": observed,
+                    "last_failed_request": None, "error_details": None}}, upsert=True)
+                for row in rows:
+                    try:
+                        values, raw = normalize_mangadex(row)
+                    except (ValueError, ValidationError):
+                        continue
+                    external_id = values["external_ids"][0]["external_id"]
+                    linked = db.external_ids.find_one({"provider": "mangadex", "external_id": external_id,
+                                                       "record_type": "series"})
+                    results[f"mangadex:{external_id}"] = {
+                        "source": "mangadex_catalog", "provider": "mangadex",
+                        "provider_record_id": external_id, "source_title": values["title"],
+                        "original_title": values["original_title"], "english_title": values["english_title"],
+                        "alternate_titles": values["aliases"], "description": values["description"],
+                        "author": values["author"], "artist": values["artist"], "genres": values["genres"],
+                        "release_year": values["release_year"], "content_kind": "manga", "media_type": "manga",
+                        "source_url": values["source_links"][0], "source_record": raw["manga"],
+                        "catalog_series_id": linked.get("record_id") if linked else None,
+                        "provenance": {"provider": "MangaDex", "provider_id": external_id, "observed_at": observed},
+                    }
+            except MangaDexAPIError as exc:
+                detail = str(exc)
+                errors.append({"source": "mangadex", "detail": detail})
+                not_checked.append("mangadex")
+                db["source_status"].update_one({"source_id": "mangadex", "mode": "title_search"}, {"$set": {
+                    "source_id": "mangadex", "mode": "title_search", "status": "failed",
+                    "last_failed_request": datetime.now(UTC).isoformat(), "error_details": detail}}, upsert=True)
+                logger.warning("mangadex_title_search_failed", status_code=exc.status_code)
+            except Exception as exc:
+                errors.append({"source": "mangadex", "detail": "MangaDex search failed; check source monitoring and retry."})
+                not_checked.append("mangadex")
+                logger.error("mangadex_title_search_failed", error_type=type(exc).__name__)
 
     return {"query": q, "results": list(results.values())[:limit],
             "sources_checked": checked, "sources_not_checked": list(dict.fromkeys(not_checked)), "errors": errors}

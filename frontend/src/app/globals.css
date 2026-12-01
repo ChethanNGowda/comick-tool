@@ -64,6 +64,8 @@ body { background:radial-gradient(ellipse at 50% -35%,#30291c 0%,#171816 44%); c
 .queue-panel { position:sticky; top:94px; }
 .queue-row { display:flex; align-items:center; justify-content:space-between; gap:12px; border-top:1px solid var(--line); padding:12px 0; }
 .queue-row:first-of-type { border-top:0; }
+.button-row { display:flex; flex-wrap:wrap; gap:10px; margin:14px 0; }
+.chapter-list { max-height:32rem; overflow:auto; padding:0 10px; }
 .status-label { display:inline-flex; border:1px solid var(--line); border-radius:99px; padding:5px 9px; font-size:10px; color:#d6d2c8; white-space:nowrap; }
 .status-label.good { color:var(--green); border-color:#46604a; }.status-label.bad { color:var(--red); border-color:#68443e; }
 .alert-box { padding:13px 15px; border-radius:11px; margin:14px 0; line-height:1.5; }
