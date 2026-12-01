@@ -1,0 +1,23 @@
+{
+  "id": "catalog.scan_completeness",
+  "name": "Scan completeness comparison",
+  "description": "Compare authorized page manifests by chapter, language, and edition without fetching scan images.",
+  "category": "Catalog review",
+  "visible": true,
+  "handler": "scan_completeness",
+  "required_permissions": [],
+  "input_fields": [
+    {"name": "chapter_id", "label": "Chapter", "type": "catalog_chapter", "required": false, "help": "Optionally narrow the report to one chapter."},
+    {"name": "series_id", "label": "Series", "type": "catalog_series", "required": false, "help": "Optionally narrow the report to one series."}
+  ],
+  "workflow_steps": [
+    {"id": "select", "title": "Choose scope", "description": "Select a title or chapter, or review all saved manifests."},
+    {"id": "compare", "title": "Compare manifests", "description": "Review reported page-number, count, and hash differences."}
+  ],
+  "preview_required": true,
+  "approval_required": false,
+  "progress_display": "Immediate read-only report.",
+  "result_format": "Paginated chapter comparisons with advisory discrepancy status.",
+  "retry_behavior": "Read-only; refresh after adding or updating an authorized manifest.",
+  "ui_route": "/scan"
+}

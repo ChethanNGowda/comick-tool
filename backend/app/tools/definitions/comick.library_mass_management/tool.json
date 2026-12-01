@@ -1,0 +1,24 @@
+{
+  "id": "comick.library_mass_management",
+  "name": "ComicK library mass management",
+  "description": "Review and queue approved changes to followed titles, including safely verified unfollows from your own ComicK library.",
+  "category": "ComicK",
+  "visible": true,
+  "handler": "comick_library_batch",
+  "required_permissions": ["library:read", "library:write"],
+  "input_fields": [
+    {"name": "items", "label": "Reviewed library operations", "type": "guided", "required": true, "help": "Select followed titles and review each operation in the ComicK library manager."}
+  ],
+  "workflow_steps": [
+    {"id": "load", "title": "Read your library", "description": "Load followed titles using the documented library:read permission."},
+    {"id": "preview", "title": "Preview changes", "description": "Check the current remote state of every selected ComicK HID."},
+    {"id": "approve", "title": "Approve this batch", "description": "Confirm the exact listed changes before submission."},
+    {"id": "process", "title": "Process and verify", "description": "Apply operations sequentially and verify unfollows by reading the library again."}
+  ],
+  "preview_required": true,
+  "approval_required": true,
+  "progress_display": "Per-title queue status and saved progress.",
+  "result_format": "Per-item ComicK confirmation, already absent, blocked, failed, or uncertain result.",
+  "retry_behavior": "Known failures only. Uncertain writes require manual review; access and rate-limit errors stop the batch.",
+  "ui_route": "/comick/manage"
+}
