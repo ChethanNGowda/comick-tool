@@ -3,7 +3,7 @@
 
 "use client";
 
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Play } from "lucide-react";
 import { Button } from "@/components/atoms/Button";
 import { Kbd } from "@/components/atoms/Kbd";
@@ -26,6 +26,7 @@ type Props = {
   script: Script;
   busy: boolean;
   onStarted: (run: RunSummary) => void;
+  initialValues?: FieldValues;
   /** Drop the card and title, for a form that sits inside a step. */
   bare?: boolean;
   /** Something to confirm before running, like output the run would replace. */
@@ -37,11 +38,15 @@ type Props = {
   hotkey?: boolean;
 };
 
-export function ScriptForm({ toolId, group, script, busy, onStarted, bare, guard, hotkey = true }: Props) {
-  const [values, setValues] = useState<FieldValues>({});
+export function ScriptForm({ toolId, group, script, busy, onStarted, initialValues, bare, guard, hotkey = true }: Props) {
+  const [values, setValues] = useState<FieldValues>(initialValues ?? {});
   const [confirming, setConfirming] = useState(false);
   const form = useRef<HTMLFormElement>(null);
   const { starting, error, setError, problem, start } = useScriptRun(toolId, script, onStarted);
+
+  useEffect(() => {
+    if (initialValues) setValues((current) => ({ ...current, ...initialValues }));
+  }, [initialValues]);
 
   const set = (flag: string, value: string | boolean) => setValues((v) => ({ ...v, [flag]: value }));
 

@@ -1,13 +1,14 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 
 
-import { Clapperboard, Film, type LucideIcon, Trash2, Wrench } from "lucide-react";
+import { BookOpen, Clapperboard, Film, type LucideIcon, Trash2, Wrench } from "lucide-react";
 import type { ToolGroup } from "@/types/tools";
 
 // Icons are picked here rather than in tool.json so the manifest stays
 // about what a tool does, not how the UI draws it.
 const icons: Record<string, LucideIcon> = {
   "public/crunchyroll-importer": Clapperboard,
+  "public/comick-comix-comparison": BookOpen,
   "public/imdb-importer": Film,
   "admin/mass-deleter": Trash2,
 };

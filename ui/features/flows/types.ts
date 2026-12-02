@@ -9,4 +9,5 @@ export type FlowProps = {
   /** Another run is going, so starting one now isn't allowed. */
   busy: boolean;
   onStarted: (run: RunSummary) => void;
+  refreshKey: number;
 };

@@ -3,6 +3,7 @@
 
 import type { ComponentType } from "react";
 import { MassDeleteFlow } from "./massDelete/MassDeleteFlow";
+import { ComickComixFlow } from "./comickComix/ComickComixFlow";
 import type { FlowProps } from "./types";
 
 // A tool.json can name one of these as its "flow". Adding one means a
@@ -10,6 +11,7 @@ import type { FlowProps } from "./types";
 // the plain form, so a typo never leaves a tool without a way to run.
 export const flows: Record<string, ComponentType<FlowProps>> = {
   "mass-delete": MassDeleteFlow,
+  "comick-comix-comparison": ComickComixFlow,
 };
 
 export type { FlowProps };

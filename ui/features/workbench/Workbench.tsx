@@ -195,7 +195,7 @@ export function Workbench({ tools, initialToolId, cookieSet, version, initialRun
             )}
 
             {Flow ? (
-              <Flow key={tool.id} tool={tool} busy={busy} onStarted={onStarted} />
+              <Flow key={tool.id} tool={tool} busy={busy} onStarted={onStarted} refreshKey={refreshKey} />
             ) : tool.steps ? (
               <StepFlow key={tool.id} tool={tool} steps={tool.steps} busy={busy} refreshKey={refreshKey} onStarted={onStarted} />
             ) : (

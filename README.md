@@ -31,6 +31,7 @@ ComicK Tools does the repetitive part for you. You give it the information once,
 | Tool | Who can use it | What it does |
 | --- | --- | --- |
 | [**Crunchyroll Importer**](tools/public/crunchyroll-importer/README.md) | Anyone with a ComicK account | Turns a season from Crunchyroll into ComicK episodes, with titles, dates, durations and preview images. |
+| [**ComicK ↔ Comix Comparison**](tools/public/comick-comix-comparison/README.md) | Anyone with a ComicK account and local Comix export | Compares ComicK chapters with a local Comix export without changing either platform. No Comix API integration is configured. |
 | [**Mass Deleter**](tools/admin/mass-deleter/README.md) | Trusted users, moderators and admins | Removes many chapters or episodes at once, from a comic or from one user's uploads. |
 
 More tools can be added over time. Each one lives in its own folder, see [Contributing](docs/contributing.md).
