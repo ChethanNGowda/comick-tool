@@ -176,6 +176,15 @@
   font-weight: 600;
 }
 
+.imageStatus {
+  flex: none;
+  padding: 0.1rem 0.35rem;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  color: var(--muted-foreground);
+  font-size: 0.625rem;
+}
+
 /* Rows with a picture get a touch more air so it doesn't touch the
    dividers. */
 .thumbSlot {

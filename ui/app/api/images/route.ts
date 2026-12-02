@@ -6,17 +6,16 @@ import fs from "node:fs/promises";
 import path from "node:path";
 import { NextResponse } from "next/server";
 import { rejectRemote } from "@/lib/server/guard";
-import { resolveToolImage } from "@/lib/server/tools";
+import { resolveToolFile, resolveToolImage } from "@/lib/server/tools";
+import { readEnv } from "@/lib/server/env";
+import { downloadAndRecordEpisodeImage } from "@/lib/server/imdbImages.mjs";
 
 export const dynamic = "force-dynamic";
 export const runtime = "nodejs";
 
-const MAX_BYTES = 20 * 1024 * 1024;
-const ALLOWED_IMAGE_HOSTS = new Set([
-  "m.media-amazon.com",
-  "images-na.ssl-images-amazon.com",
-]);
+const imdbDownloads = new Set<string>();
 
+const MAX_BYTES = 20 * 1024 * 1024;
 const MIME_EXTENSIONS: Record<string, string[]> = {
   "image/png": [".png"],
   "image/jpeg": [".jpg", ".jpeg"],
@@ -50,138 +49,17 @@ function matchesImage(bytes: Uint8Array, type: string) {
   return false;
 }
 
-function validImageUrl(value: string): URL | null {
-  try {
-    const url = new URL(value);
-
-    if (
-      url.protocol !== "https:" ||
-      !ALLOWED_IMAGE_HOSTS.has(url.hostname) ||
-      url.username ||
-      url.password ||
-      (url.port && url.port !== "443")
-    ) {
-      return null;
-    }
-
-    return url;
-  } catch {
-    return null;
-  }
-}
-
-async function readLimited(
-  response: Response,
-): Promise<Uint8Array | null> {
-  const length = Number(response.headers.get("content-length") || 0);
-
-  if (length > MAX_BYTES) return null;
-  if (!response.body) return null;
-
-  const reader = response.body.getReader();
-  const chunks: Uint8Array[] = [];
-  let total = 0;
-
-  try {
-    while (true) {
-      const { done, value } = await reader.read();
-      if (done) break;
-
-      total += value.length;
-
-      if (total > MAX_BYTES) {
-        await reader.cancel();
-        return null;
-      }
-
-      chunks.push(value);
-    }
-  } finally {
-    reader.releaseLock();
-  }
-
-  const result = new Uint8Array(total);
-  let offset = 0;
-
-  for (const chunk of chunks) {
-    result.set(chunk, offset);
-    offset += chunk.length;
-  }
-
-  return result;
-}
-
-async function downloadImage(
-  rawUrl: string,
-): Promise<{ bytes: Uint8Array; type: string } | null> {
-  let url = validImageUrl(rawUrl);
-  if (!url) return null;
-
-  const controller = new AbortController();
-  const timeout = setTimeout(() => controller.abort(), 15000);
-
-  try {
-    let response: Response | null = null;
-
-    // Follow only a small number of redirects, validating every destination.
-    for (let attempt = 0; attempt < 4; attempt++) {
-      response = await fetch(url, {
-        method: "GET",
-        redirect: "manual",
-        signal: controller.signal,
-        headers: {
-          Accept: "image/avif,image/webp,image/png,image/jpeg,image/gif",
-          "User-Agent": "Mozilla/5.0",
-        },
-      });
-
-      if ([301, 302, 303, 307, 308].includes(response.status)) {
-        const location = response.headers.get("location");
-        await response.body?.cancel();
-
-        if (!location || attempt === 3) return null;
-
-        url = validImageUrl(new URL(location, url).toString());
-        if (!url) return null;
-
-        continue;
-      }
-
-      break;
-    }
-
-    if (!response?.ok) {
-      await response?.body?.cancel();
-      return null;
-    }
-
-    const type = (response.headers.get("content-type") || "")
-      .split(";")[0]
-      .trim()
-      .toLowerCase();
-
-    if (!MIME_EXTENSIONS[type]) {
-      await response.body?.cancel();
-      return null;
-    }
-
-    const bytes = await readLimited(response);
-
-    if (!bytes || bytes.length === 0 || !matchesImage(bytes, type)) {
-      return null;
-    }
-
-    return { bytes, type };
-  } finally {
-    clearTimeout(timeout);
-  }
-}
-
 export async function GET(req: Request) {
   const refused = rejectRemote(req);
   if (refused) return refused;
 
   const url = new URL(req.url);
+
+  if (url.searchParams.get("mode") === "imdb-image-status") {
+    return NextResponse.json({
+      enabled: (readEnv().COMICK_TOOLS_IMDB_IMAGES_LICENSED ?? "").trim().toLowerCase() === "true",
+    });
+  }
 
   const image = resolveToolImage(
     url.searchParams.get("tool") || "",
@@ -237,6 +115,36 @@ export async function POST(req: Request) {
   const refused = rejectRemote(req);
   if (refused) return refused;
 
+  if (req.headers.get("content-type")?.toLowerCase().includes("application/json")) {
+    const body = await req.json().catch(() => null) as { action?: string; episodeId?: string } | null;
+    if (body?.action !== "download-imdb" || typeof body.episodeId !== "string" || !/^tt\d+$/.test(body.episodeId)) {
+      return NextResponse.json({ error: "Provide a valid IMDb episode ID" }, { status: 400 });
+    }
+    if ((readEnv().COMICK_TOOLS_IMDB_IMAGES_LICENSED ?? "").trim().toLowerCase() !== "true") {
+      return NextResponse.json({ error: "IMDb image downloads are disabled. Enable them only when your license permits downloading and ComicK upload." }, { status: 403 });
+    }
+    const episodeId = body.episodeId;
+    if (imdbDownloads.has(episodeId)) return NextResponse.json({ error: "This episode image is already being processed" }, { status: 409 });
+    const outputPath = resolveToolFile("public/imdb-importer", "data/output.txt");
+    if (!outputPath) return NextResponse.json({ error: "IMDb import output file is unavailable" }, { status: 404 });
+    imdbDownloads.add(episodeId);
+    try {
+      const probe = resolveToolImage("public/imdb-importer", "data/images/.probe.png");
+      if (!probe) throw new Error("IMDb image storage directory is unavailable");
+      const imagesDir = path.dirname(probe.full);
+      const result = await downloadAndRecordEpisodeImage({ outputFile: outputPath, imagesDir, episodeId });
+      const image = resolveToolImage("public/imdb-importer", `data/${result.path}`);
+      if (!image || image.type !== result.type) throw new Error("Could not resolve a safe local image destination");
+      return NextResponse.json({ ok: true, episodeId, ...result });
+    } catch (error) {
+      const code = typeof (error as { code?: unknown })?.code === "string" ? (error as { code: string }).code : "download_failed";
+      const message = error instanceof Error ? error.message : "IMDb image download failed";
+      return NextResponse.json({ error: message, code }, { status: code === "missing_url" ? 422 : 502 });
+    } finally {
+      imdbDownloads.delete(episodeId);
+    }
+  }
+
   const form = await req.formData().catch(() => null);
 
   if (!form) {
@@ -250,7 +158,6 @@ export async function POST(req: Request) {
   const rel = String(form.get("path") ?? "");
   const replace = form.get("replace") === "true";
   const file = form.get("file");
-  const imageUrl = String(form.get("imageUrl") ?? "");
 
   if (
     tool !== "public/imdb-importer" ||
@@ -262,44 +169,21 @@ export async function POST(req: Request) {
     );
   }
 
-  let bytes: Uint8Array;
-  let type: string;
-
-  if (imageUrl) {
-    // Download the preview directly from the approved IMDb image CDN.
-    const downloaded = await downloadImage(imageUrl).catch(() => null);
-
-    if (!downloaded) {
-      return NextResponse.json(
-        { error: "Could not download or validate the IMDb preview image" },
-        { status: 502 },
-      );
-    }
-
-    bytes = downloaded.bytes;
-    type = downloaded.type;
-  } else if (file instanceof File) {
-    if (file.size < 1 || file.size > MAX_BYTES) {
-      return NextResponse.json(
-        { error: "Image must be between 1 byte and 20 MB" },
-        { status: 413 },
-      );
-    }
-
-    type = file.type.toLowerCase();
-    bytes = new Uint8Array(await file.arrayBuffer());
-
-    if (!MIME_EXTENSIONS[type] || !matchesImage(bytes, type)) {
-      return NextResponse.json(
-        { error: "The selected file is not a supported valid image" },
-        { status: 400 },
-      );
-    }
-  } else {
+  if (!(file instanceof File)) {
     return NextResponse.json(
-      { error: "Provide an IMDb image URL or choose an image file" },
+      { error: "Choose a local image file" },
       { status: 400 },
     );
+  }
+
+  if (file.size < 1 || file.size > MAX_BYTES) {
+    return NextResponse.json({ error: "Image must be between 1 byte and 20 MB" }, { status: 413 });
+  }
+
+  const type = file.type.toLowerCase();
+  const bytes = new Uint8Array(await file.arrayBuffer());
+  if (!MIME_EXTENSIONS[type] || !matchesImage(bytes, type)) {
+    return NextResponse.json({ error: "The selected file is not a supported valid image" }, { status: 400 });
   }
 
   const image = resolveToolImage(tool, rel);
@@ -331,7 +215,7 @@ export async function POST(req: Request) {
   return NextResponse.json({
     ok: true,
     path: rel,
-    source: imageUrl ? "imdb" : "upload",
+    source: "upload",
     bytes: bytes.length,
     type,
   });

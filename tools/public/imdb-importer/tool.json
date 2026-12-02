@@ -16,7 +16,7 @@
       "id": "upload",
       "file": "upload_episodes.py",
       "title": "Upload to ComicK",
-      "summary": "Uses the existing ComicK episode uploader. Add an authorized local preview image for every episode and verify any estimated runtimes before upload. IMDb image links are reference-only.",
+      "summary": "Uses the existing ComicK episode uploader. Every episode needs a validated local image; authorized IMDb image downloads are available from Review only when the license setting is enabled.",
       "needsCookie": true,
       "fields": [
         {

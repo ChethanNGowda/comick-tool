@@ -14,10 +14,12 @@ import re
 import sys
 from datetime import date
 from pathlib import Path
+from urllib.parse import urlsplit
 
 DATA_DIR = Path(__file__).resolve().parent / "data"
 TCONST_RE = re.compile(r"^tt\d+$")
 CONTROL_RE = re.compile(r"[\x00-\x1f\x7f-\x9f]")
+IMDB_IMAGE_HOSTS = {"m.media-amazon.com", "images-na.ssl-images-amazon.com"}
 
 
 def parse_args():
@@ -63,6 +65,22 @@ def duration(value):
     return f"{hours}:{minutes:02}:{seconds:02}"
 
 
+def allowed_image_url(value):
+    if not isinstance(value, str):
+        return ""
+    try:
+        parsed = urlsplit(value)
+        return value if (
+            parsed.scheme == "https"
+            and parsed.hostname in IMDB_IMAGE_HOSTS
+            and not parsed.username
+            and not parsed.password
+            and parsed.port in (None, 443)
+        ) else ""
+    except ValueError:
+        return ""
+
+
 def extract(payload):
     page = record(record(payload).get("pageProps"))
     content = record(page.get("contentData"))
@@ -81,6 +99,7 @@ def extract(payload):
         raise ValueError("no episode items found at pageProps.contentData.section.episodes.items")
 
     rows = []
+    seen_episode_ids = set()
     for index, raw in enumerate(episodes, start=1):
         episode = record(raw)
         imdb_id = text(episode.get("id"))
@@ -88,10 +107,11 @@ def extract(payload):
         title = text(episode.get("titleText"))
         if not TCONST_RE.fullmatch(imdb_id) or not number or not title:
             raise ValueError(f"episode item {index} needs an IMDb ID, episode number and title")
+        if imdb_id in seen_episode_ids:
+            raise ValueError(f"episode IMDb ID {imdb_id} appears more than once")
+        seen_episode_ids.add(imdb_id)
         image = record(episode.get("image"))
-        image_url = image.get("url")
-        if not isinstance(image_url, str) or not image_url.startswith("https://m.media-amazon.com/"):
-            image_url = ""
+        image_url = allowed_image_url(image.get("url"))
         episode_runtime = duration(episode.get("runtime"))
         estimated_runtime = not episode_runtime and bool(series_runtime)
         rows.append({
@@ -123,6 +143,10 @@ def format_rows(series_id, series_title, rows):
             # Keep the supplied URL as provenance only. The uploader treats
             # remote preview URLs as optional and does not download them.
             lines.append(f"Preview: {row['preview']}")
+            lines.append(f"Image Source URL: {row['preview']}")
+            lines.append("Image Status: remote preview")
+        else:
+            lines.append("Image Status: missing URL")
         if row["season"]:
             lines.append(f"Season: {row['season']}")
         lines.extend((f"IMDb ID: {row['id']}", f"Series: {series_title}", f"Series IMDb ID: {series_id}",

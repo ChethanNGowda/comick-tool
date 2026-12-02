@@ -241,8 +241,10 @@ def validate(raw, base_dir):
     if os.environ.get("COMICK_TOOLS_REQUIRE_LOCAL_PREVIEWS") == "1":
         if not preview:
             problems.append("local image missing: open this episode in Review, choose an authorized local image, and save it")
-        elif Path(preview).stat().st_size > 20 * 1024 * 1024:
-            problems.append("the local IMDb episode preview must be 20 MB or smaller")
+        else:
+            image_problem = validate_required_preview(Path(preview))
+            if image_problem:
+                problems.append(image_problem)
 
     source = fields.get("source", "").strip() or None
     if source and not re.match(r"^https?://\S+$", source, re.IGNORECASE):
@@ -281,6 +283,31 @@ def local_preview(base_dir, preview):
     if not path.is_file():
         return None, f"preview file {preview} not found"
     return str(path), None
+
+
+def validate_required_preview(path):
+    """Validate the locally supplied required image before any upload starts."""
+    try:
+        size = path.stat().st_size
+        if size < 1:
+            return "the local IMDb episode preview is empty"
+        if size > 20 * 1024 * 1024:
+            return "the local IMDb episode preview must be 20 MB or smaller"
+        with path.open("rb") as handle:
+            header = handle.read(16)
+    except OSError:
+        return "the local IMDb episode preview could not be read"
+
+    ext = path.suffix.lower()
+    valid = {
+        ".png": header.startswith(b"\x89PNG\r\n\x1a\n"),
+        ".jpg": header.startswith(b"\xff\xd8\xff"),
+        ".jpeg": header.startswith(b"\xff\xd8\xff"),
+        ".gif": header[:6] in (b"GIF87a", b"GIF89a"),
+        ".webp": header[:4] == b"RIFF" and header[8:12] == b"WEBP",
+        ".avif": header[4:8] == b"ftyp" and (b"avif" in header[8:16] or b"avis" in header[8:16]),
+    }.get(ext, False)
+    return None if valid else f"the local IMDb episode preview has an invalid {ext.lstrip('.').upper()} image signature"
 
 
 # Talking to ComicK

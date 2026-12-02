@@ -8,6 +8,7 @@
     "dev": "node scripts/server.mjs --dev",
     "build": "next build",
     "start": "node scripts/serve.mjs",
+    "test": "node --test",
     "typecheck": "tsc --noEmit"
   },
   "engines": {

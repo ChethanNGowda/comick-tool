@@ -199,6 +199,9 @@ export type EpisodeRow = {
   aired: string | null;
   preview: string | null;
   runtimeSource: string | null;
+  imdbId: string | null;
+  imageStatus: string | null;
+  imageSourceUrl: string | null;
 };
 
 // Same patterns as upload_episodes.py, so what we show is what it will read.
@@ -214,7 +217,7 @@ export function parseEpisodes(text: string): EpisodeRow[] {
     const line = raw.trim();
     const header = HEADER.exec(line);
     if (header) {
-      current = { index: rows.length, number: header[1], type: (header[2] ?? "main").toLowerCase(), title: "", aired: null, preview: null, runtimeSource: null };
+      current = { index: rows.length, number: header[1], type: (header[2] ?? "main").toLowerCase(), title: "", aired: null, preview: null, runtimeSource: null, imdbId: null, imageStatus: null, imageSourceUrl: null };
       hasEnglish = false;
       rows.push(current);
       continue;
@@ -228,12 +231,18 @@ export function parseEpisodes(text: string): EpisodeRow[] {
     if (key.toLowerCase() === "aired") current.aired = value || null;
     else if (key.toLowerCase() === "preview") current.preview = value || null;
     else if (key.toLowerCase() === "runtime source") current.runtimeSource = value || null;
+    else if (key.toLowerCase() === "imdb id") current.imdbId = /^tt\d+$/.test(value) ? value : null;
+    else if (key.toLowerCase() === "image status") current.imageStatus = value || null;
+    else if (key.toLowerCase() === "image source url") current.imageSourceUrl = value || null;
     else if (/ title$/i.test(key) && value) {
       // English wins, otherwise the first title the file has.
       const english = /^english title$/i.test(key);
       if (english || (!hasEnglish && !current.title)) current.title = value;
       if (english) hasEnglish = true;
     }
+  }
+  for (const row of rows) {
+    if (!row.imageSourceUrl && row.preview && /^https:\/\/(?:m\.media-amazon\.com|images-na\.ssl-images-amazon\.com)\//i.test(row.preview)) row.imageSourceUrl = row.preview;
   }
   return rows;
 }
@@ -381,7 +390,12 @@ function renderEpisode(d: EpisodeDetails): string[] {
   out.push(`Description: ${flat(d.description)}`.trimEnd());
   if (flat(d.preview)) out.push(`Preview: ${flat(d.preview)}`);
   if (flat(d.source)) out.push(`Source: ${flat(d.source)}`);
-  for (const e of d.extra) out.push(`${e.key}: ${flat(e.value)}`.trimEnd());
+  for (const e of d.extra) {
+    const value = e.key.toLowerCase() === "image status" && /^images\/(?:episode-[1-9]\d*|episodes\/tt\d+)\.(?:png|jpe?g|webp|gif|avif)$/i.test(flat(d.preview))
+      ? (flat(d.preview).startsWith("images/episodes/") ? "downloaded" : "local upload")
+      : e.value;
+    out.push(`${e.key}: ${flat(value)}`.trimEnd());
+  }
   return out;
 }
 
@@ -462,7 +476,7 @@ export function checkEpisode(d: EpisodeDetails, otherNumbers: string[], requireL
   if (requireLocalPreview) {
     const preview = flat(d.preview);
     if (!preview || /^https?:\/\//i.test(preview)) problems.preview = "Choose an authorized local image for every episode";
-    else if (!/^images\/episode-[1-9]\d*\.(?:png|jpe?g|webp|gif|avif)$/i.test(preview)) problems.preview = "Use the uploaded episode image";
+    else if (!/^images\/(?:episode-[1-9]\d*|episodes\/tt\d+)\.(?:png|jpe?g|webp|gif|avif)$/i.test(preview)) problems.preview = "Use the uploaded episode image";
   }
 
   return problems;

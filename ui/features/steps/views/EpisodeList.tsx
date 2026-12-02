@@ -35,7 +35,7 @@ function previewFor(toolId: string, filePath: string, preview: string | null | u
   const value = preview?.trim();
   // IMDb URLs are taken from the user-supplied response and restricted to
   // its image CDN. Other tools continue to show only local preview files.
-  if (toolId === "public/imdb-importer" && value && /^https:\/\/m\.media-amazon\.com\//i.test(value)) return value;
+  if (toolId === "public/imdb-importer" && value && /^https:\/\/(?:m\.media-amazon\.com|images-na\.ssl-images-amazon\.com)\//i.test(value)) return value;
   return previewSrc(toolId, filePath, value, version);
 }
 
@@ -52,6 +52,15 @@ export function EpisodeList({ toolId, file, refreshKey, held, onStatus }: ViewPr
   const [rawDirty, setRawDirty] = useState(false);
   const [open, setOpen] = useState<number | null>(null);
   const toast = useToast();
+  const [imdbImagesEnabled, setImdbImagesEnabled] = useState(false);
+  const [imageBusy, setImageBusy] = useState<string | null>(null);
+  const [bulkProgress, setBulkProgress] = useState<{ done: number; total: number } | null>(null);
+
+  useEffect(() => {
+    if (toolId !== "public/imdb-importer") return;
+    void fetch("/api/images?mode=imdb-image-status").then((r) => r.ok ? r.json() : null)
+      .then((result) => setImdbImagesEnabled(result?.enabled === true)).catch(() => setImdbImagesEnabled(false));
+  }, [toolId]);
 
   // Thumbnails only when the formatter actually downloaded previews. A
   // missing image stays out of the list instead of creating empty boxes.
@@ -67,7 +76,7 @@ export function EpisodeList({ toolId, file, refreshKey, held, onStatus }: ViewPr
   const edited = rows.filter((r) => r.type !== "main");
   const estimatedRuntimeCount = rows.filter((row) => row.runtimeSource?.toLowerCase().includes("estimate")).length;
   const requireLocalPreviews = toolId === "public/imdb-importer";
-  const localPreviewCount = rows.filter((row) => /^images\/episode-[1-9]\d*\.(?:png|jpe?g|webp|gif|avif)$/i.test(row.preview ?? "")).length;
+  const localPreviewCount = rows.filter((row) => /^images\/(?:episode-[1-9]\d*|episodes\/tt\d+)\.(?:png|jpe?g|webp|gif|avif)$/i.test(row.preview ?? "")).length;
   const missingLocalPreviews = rows.length - localPreviewCount;
 
   useEffect(() => {
@@ -139,6 +148,39 @@ export function EpisodeList({ toolId, file, refreshKey, held, onStatus }: ViewPr
     return rel.replace(/^data\//, "");
   }
 
+  async function downloadEpisodeImage(row: EpisodeRow) {
+    if (!row.imdbId) throw new Error("This episode is missing a valid IMDb ID. Re-import the episode data first.");
+    setImageBusy(row.imdbId);
+    try {
+      const response = await fetch("/api/images", {
+        method: "POST", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ action: "download-imdb", episodeId: row.imdbId }),
+      });
+      const result = await response.json().catch(() => ({}));
+      if (!response.ok) throw new Error(result.error || "Image download failed.");
+      await revalidate();
+      return String(result.path);
+    } finally {
+      setImageBusy(null);
+    }
+  }
+
+  async function downloadAllImages() {
+    const candidates = rows.filter((row) => row.imdbId && row.imageSourceUrl && !/^images\//.test(row.preview ?? ""));
+    if (!candidates.length) return;
+    if (!window.confirm(`Download and validate IMDb preview images for ${candidates.length} episode(s)? This requires image-download permission under your applicable IMDb license.`)) return;
+    setBulkProgress({ done: 0, total: candidates.length });
+    let failed = 0;
+    for (const [index, row] of candidates.entries()) {
+      try { await downloadEpisodeImage(row); }
+      catch (error) { failed++; toast({ tone: "error", message: `Episode ${row.number}: ${(error as Error).message}` }); }
+      setBulkProgress({ done: index + 1, total: candidates.length });
+    }
+    setImageBusy(null);
+    setBulkProgress(null);
+    toast({ tone: failed ? "error" : "success", message: failed ? `Downloaded images with ${failed} failure(s). Retry failed episodes individually.` : `Downloaded ${candidates.length} episode images.` });
+  }
+
   if (loading) {
     return (
       <div className={styles.skeleton} aria-label="Loading the episodes">
@@ -170,9 +212,17 @@ export function EpisodeList({ toolId, file, refreshKey, held, onStatus }: ViewPr
             <span>{requireLocalPreviews ? "required local images added" : "preview images available"}</span>
           </div>
           <p>{toolId === "public/imdb-importer"
-            ? `Review titles, dates and episode types here before uploading. IMDb images are reference previews only. Add an authorized local image to every episode.${estimatedRuntimeCount ? ` ${estimatedRuntimeCount} episode(s) use an estimated series runtime; verify each before upload.` : ""}`
+            ? `Review titles, dates and episode types here before uploading. Remote IMDb images are previews only until downloaded and validated locally.${estimatedRuntimeCount ? ` ${estimatedRuntimeCount} episode(s) use an estimated series runtime; verify each before upload.` : ""}`
             : "Review titles, dates and episode types here before uploading. Available preview images are downloaded during formatting."}</p>
         </section>
+      )}
+      {requireLocalPreviews && rows.length > 0 && (
+        <div className={styles.actions}>
+          <Button variant="secondary" disabled={!imdbImagesEnabled || !!imageBusy || !!bulkProgress || !rows.some((row) => row.imdbId && row.imageSourceUrl && !/^images\//.test(row.preview ?? ""))} onClick={() => void downloadAllImages()}>
+            {bulkProgress ? `Downloading ${bulkProgress.done}/${bulkProgress.total}...` : "Download available IMDb images"}
+          </Button>
+          {!imdbImagesEnabled && <span className={styles.note}>IMDb image downloads are disabled. Enable only if your license permits local downloading and ComicK upload.</span>}
+        </div>
       )}
       {rows.length > 0 && (
         <div className={styles.list}>
@@ -206,6 +256,7 @@ export function EpisodeList({ toolId, file, refreshKey, held, onStatus }: ViewPr
                       </span>
                     )}
                     <span className={styles.titleText}>{row.title || "No title"}</span>
+                    {requireLocalPreviews && <span className={styles.imageStatus}>{row.imageStatus?.toLowerCase().startsWith("failed") ? "Download failed" : row.preview?.startsWith("images/") ? "Local image" : row.imageSourceUrl ? "Remote preview" : "No image URL"}</span>}
                     {row.runtimeSource?.toLowerCase().includes("estimate") && <span className={styles.estimateBadge}>Estimated runtime</span>}
                     <Pencil size={13} aria-hidden className={styles.pencil} />
                   </span>
@@ -236,6 +287,9 @@ export function EpisodeList({ toolId, file, refreshKey, held, onStatus }: ViewPr
         imageSrc={(preview) => previewFor(toolId, file.path, preview, data?.modifiedAt)}
         requireLocalPreview={requireLocalPreviews}
         onUploadPreview={requireLocalPreviews ? uploadEpisodeImage : undefined}
+        onDownloadPreview={requireLocalPreviews ? (at) => downloadEpisodeImage(rows.find((row) => row.index === at)!) : undefined}
+        downloadEnabled={imdbImagesEnabled}
+        downloadingEpisodeId={imageBusy}
       />
 
       <div className={styles.actions}>

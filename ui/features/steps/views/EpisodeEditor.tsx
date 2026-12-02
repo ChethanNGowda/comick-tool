@@ -44,6 +44,9 @@ type Props = {
   imageSrc: (preview: string) => string | null;
   requireLocalPreview?: boolean;
   onUploadPreview?: (file: File, index: number) => Promise<string>;
+  onDownloadPreview?: (index: number) => Promise<string>;
+  downloadEnabled?: boolean;
+  downloadingEpisodeId?: string | null;
 };
 
 const same = (a: EpisodeDetails | null, b: EpisodeDetails | null) => JSON.stringify(a) === JSON.stringify(b);
@@ -54,7 +57,7 @@ function numberOnly(value: string) {
   return rest.length ? `${whole}.${rest.join("")}` : whole;
 }
 
-export function EpisodeEditor({ content, rows, index, onIndexChange, onSave, imageSrc, requireLocalPreview = false, onUploadPreview }: Props) {
+export function EpisodeEditor({ content, rows, index, onIndexChange, onSave, imageSrc, requireLocalPreview = false, onUploadPreview, onDownloadPreview, downloadEnabled = false, downloadingEpisodeId }: Props) {
   const [draft, setDraft] = useState<EpisodeDetails | null>(null);
   const [saved, setSaved] = useState<EpisodeDetails | null>(null);
   const [saving, setSaving] = useState(false);
@@ -62,6 +65,7 @@ export function EpisodeEditor({ content, rows, index, onIndexChange, onSave, ima
   const [askDiscard, setAskDiscard] = useState(false);
   const [changedOutside, setChangedOutside] = useState(false);
   const [uploadingPreview, setUploadingPreview] = useState(false);
+  const [downloadingPreview, setDownloadingPreview] = useState(false);
   const [previewUploadError, setPreviewUploadError] = useState<string | null>(null);
   // The episode's text when we loaded it, to tell our own saves apart from
   // a format run rewriting the file underneath us.
@@ -78,6 +82,7 @@ export function EpisodeEditor({ content, rows, index, onIndexChange, onSave, ima
     setAskDiscard(false);
     setChangedOutside(false);
     setPreviewUploadError(null);
+    setDownloadingPreview(false);
   }
 
   // Load on open and when stepping to another episode.
@@ -114,6 +119,15 @@ export function EpisodeEditor({ content, rows, index, onIndexChange, onSave, ima
     } finally {
       setUploadingPreview(false);
     }
+  }
+
+  async function downloadPreview() {
+    if (index === null || !onDownloadPreview) return;
+    setDownloadingPreview(true);
+    setPreviewUploadError(null);
+    try { await onDownloadPreview(index); }
+    catch (e) { setPreviewUploadError((e as Error).message); }
+    finally { setDownloadingPreview(false); }
   }
 
   async function save(): Promise<boolean> {
@@ -383,7 +397,7 @@ export function EpisodeEditor({ content, rows, index, onIndexChange, onSave, ima
             label={requireLocalPreview ? "Required episode image" : "Preview image"}
             hint={
               requireLocalPreview
-                ? "IMDb links are shown for reference only. Choose an image you own or are authorized to upload; ComicK requires a local image file."
+                ? "Download the IMDb preview only when your license permits it. Otherwise choose a local image you are authorized to upload. ComicK requires a local image file."
                 : previewIsLink
                 ? "This is a remote link. Available preview images are downloaded during formatting so they can be uploaded with the episode."
                 : draft.preview.trim()
@@ -394,6 +408,14 @@ export function EpisodeEditor({ content, rows, index, onIndexChange, onSave, ima
           >
             {(id, note) => (
               <div className={styles.imageField}>
+                {requireLocalPreview && onDownloadPreview && draft.extra.some((entry) => entry.key.toLowerCase() === "imdb id") && (
+                  <Button variant="secondary" type="button" disabled={!downloadEnabled || downloadingPreview || !!downloadingEpisodeId} loading={downloadingPreview} onClick={() => void downloadPreview()}>
+                    {draft.extra.some((entry) => entry.key.toLowerCase() === "image status" && entry.value.toLowerCase().startsWith("failed")) ? "Retry image download" : "Download IMDb image"}
+                  </Button>
+                )}
+                {requireLocalPreview && draft.extra.find((entry) => entry.key.toLowerCase() === "image status") && (
+                  <p className={styles.fieldHint}>Image status: {draft.extra.find((entry) => entry.key.toLowerCase() === "image status")?.value}</p>
+                )}
                 {onUploadPreview && (
                   <label className={styles.imagePicker}>
                     {uploadingPreview ? "Saving image…" : heroSrc && !previewIsLink ? "Replace local image" : "Choose local image"}
@@ -434,7 +456,7 @@ export function EpisodeEditor({ content, rows, index, onIndexChange, onSave, ima
               />
             )}
           </Field>
-          {draft.extra.map((entry, i) => (
+          {draft.extra.filter((entry) => !["imdb id", "series imdb id", "image source url", "image status"].includes(entry.key.toLowerCase())).map((entry, i) => (
             <Field key={`${entry.key}-${i}`} label={entry.key}>
               {(id) => (
                 <TextInput
