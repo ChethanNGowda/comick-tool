@@ -11,6 +11,7 @@ import argparse
 import html
 import json
 import re
+import shutil
 import sys
 from datetime import date
 from pathlib import Path
@@ -165,6 +166,16 @@ def main():
         return 1
 
     output = format_rows(series_id, series_title, rows)
+
+    # IMDb images are temporary import assets, matching the Crunchyroll
+    # importer lifecycle. A valid new format run starts a fresh image set.
+    # Validation above happens first, so malformed input never destroys the
+    # previous review images.
+    images_dir = args.output.parent / "images"
+    if images_dir.exists():
+        shutil.rmtree(images_dir)
+    images_dir.mkdir(parents=True, exist_ok=True)
+
     args.output.parent.mkdir(parents=True, exist_ok=True)
     with args.output.open("w", encoding="utf-8", newline="\n") as handle:
         handle.write(output)
