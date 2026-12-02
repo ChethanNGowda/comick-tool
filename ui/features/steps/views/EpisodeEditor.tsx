@@ -109,13 +109,24 @@ export function EpisodeEditor({ content, rows, index, onIndexChange, onSave, ima
     setDraft((d) => (d ? { ...d, titles: d.titles.map((t, n) => (n === i ? { ...t, value } : t)) } : d));
 
   async function uploadPreview(file: File | undefined) {
-    if (!file || index === null || !onUploadPreview) return;
+    if (!file || index === null || !onUploadPreview || !draft) return;
     setUploadingPreview(true);
     setPreviewUploadError(null);
+    setError(null);
     try {
-      edit({ preview: await onUploadPreview(file, index) });
+      // Upload the file first, then persist its path to output.txt immediately.
+      // Include any other edits currently in the draft so they are not lost.
+      const preview = await onUploadPreview(file, index);
+      const updated: EpisodeDetails = { ...draft, preview };
+      const next = writeEpisode(content, index, updated);
+      loadedText.current = episodeBlockText(next, index);
+      await onSave(next, updated.number);
+      const reread = readEpisode(next, index);
+      setDraft(reread);
+      setSaved(reread);
+      setChangedOutside(false);
     } catch (e) {
-      setPreviewUploadError((e as Error).message);
+      setPreviewUploadError((e as Error).message || "Could not save the episode image.");
     } finally {
       setUploadingPreview(false);
     }
