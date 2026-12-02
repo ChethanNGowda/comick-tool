@@ -289,18 +289,28 @@ export async function downloadAndRecordEpisodeImage({ outputFile, imagesDir, epi
   try {
     const result = await downloadImdbImage(sourceUrl, { fetchImpl, maxBytes });
     const relativePath = localEpisodeImagePath(episodeId, result.extension);
-    const target = path.resolve(imagesDir, `${episodeId}${result.extension}`);
-    if (path.dirname(target) !== path.resolve(imagesDir)) throw new ImdbImageError("invalid_image_path", "Image path escaped the import image directory");
+    const episodeImagesDir = path.resolve(imagesDir, "episodes");
+    await fs.mkdir(episodeImagesDir, { recursive: true });
+    const target = path.resolve(episodeImagesDir, `${episodeId}${result.extension}`);
+    if (path.dirname(target) !== episodeImagesDir) throw new ImdbImageError("invalid_image_path", "Image path escaped the import image directory");
     const current = getEpisodeImageRecord(await fs.readFile(outputFile, "utf8"), episodeId);
     if (current.sourceUrl !== sourceUrl) throw new ImdbImageError("source_changed", "Episode image source changed during download");
     if (!await validateExistingEpisodeImage(target, result.extension, maxBytes)) {
+      // Preserve a corrupt prior file rather than silently overwriting it.
+      try {
+        await fs.lstat(target);
+        const quarantine = `${target}.invalid-${randomUUID()}`;
+        await fs.rename(target, quarantine);
+      } catch (error) {
+        if (error?.code !== "ENOENT") throw new ImdbImageError("quarantine_failed", "Could not preserve the invalid existing image");
+      }
       await writeEpisodeImageAtomically(target, result.bytes);
     }
     await updateEpisodeImageFile(outputFile, episodeId, { preview: relativePath, sourceUrl, status: "downloaded" }, sourceUrl);
     return { path: relativePath, bytes: result.bytes.length, type: result.type, status: "downloaded" };
   } catch (error) {
     const code = error instanceof ImdbImageError ? error.code : "download_failed";
-    await updateEpisodeImageFile(outputFile, episodeId, { status: `failed: ${code}` }).catch(() => {});
+    await updateEpisodeImageFile(outputFile, episodeId, { status: `failed: ${code}` }, sourceUrl).catch(() => {});
     throw error;
   }
 }
