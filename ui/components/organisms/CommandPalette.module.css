@@ -1,0 +1,148 @@
+/* SPDX-License-Identifier: GPL-3.0-only
+   Copyright (C) 2026  */
+
+.dialog {
+  --palette-height: min(30rem, calc(100vh - 6rem));
+  width: min(36rem, calc(100vw - 2rem));
+  max-height: var(--palette-height);
+  margin: 12vh auto auto;
+  padding: 0;
+  /* Only the results list scrolls. The dialog clipping its own content
+     keeps a stray second scrollbar from ever showing up beside it. */
+  overflow: hidden;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  background: var(--card);
+  color: var(--foreground);
+  box-shadow: 0 24px 60px rgb(0 0 0 / 0.5);
+  opacity: 1;
+  transform: none;
+  transition:
+    opacity 140ms var(--ease-out),
+    transform 140ms var(--ease-out),
+    overlay 140ms allow-discrete,
+    display 140ms allow-discrete;
+}
+
+@starting-style {
+  .dialog[open] {
+    opacity: 0;
+    transform: scale(0.98) translateY(-4px);
+  }
+}
+
+.dialog::backdrop {
+  background: rgb(3 7 18 / 0.6);
+}
+
+/* The dialog's 1px border sits inside its max-height, so the panel gets
+   that height minus the border. With the full height it ran 2px over and
+   the dialog grew a scrollbar of its own next to the results'. */
+.panel {
+  display: flex;
+  flex-direction: column;
+  max-height: calc(var(--palette-height) - 2px);
+}
+
+.results {
+  min-height: 0;
+}
+
+.inputRow {
+  display: flex;
+  align-items: center;
+  gap: 0.625rem;
+  padding: 0 0.875rem;
+  border-bottom: 1px solid var(--border);
+  color: var(--muted-foreground);
+}
+
+.input {
+  flex: 1;
+  height: 3rem;
+  border: 0;
+  background: transparent;
+  color: var(--foreground-strong);
+  font-size: 0.9375rem;
+  outline: none;
+}
+
+.input::placeholder {
+  color: var(--muted-foreground);
+}
+
+.results {
+  flex: 1;
+  margin: 0;
+  padding: 0.375rem;
+  overflow-y: auto;
+  list-style: none;
+}
+
+.group {
+  padding: 0.625rem 0.5rem 0.25rem;
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: var(--muted-foreground);
+}
+
+.option {
+  display: flex;
+  align-items: center;
+  gap: 0.625rem;
+  min-height: 2.5rem;
+  padding: 0.375rem 0.5rem;
+  border-radius: var(--radius-md);
+  cursor: pointer;
+}
+
+.active {
+  background: var(--secondary);
+  color: var(--foreground-strong);
+}
+
+.optionIcon {
+  flex: none;
+  color: var(--muted-foreground);
+}
+
+.active .optionIcon {
+  color: var(--link);
+}
+
+.optionText {
+  display: grid;
+  flex: 1;
+  min-width: 0;
+  font-size: 0.875rem;
+}
+
+.detail {
+  overflow: hidden;
+  font-size: 0.75rem;
+  color: var(--muted-foreground);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.empty {
+  padding: 1.5rem 0.5rem;
+  text-align: center;
+  font-size: 0.875rem;
+  color: var(--muted-foreground);
+}
+
+.footer {
+  display: flex;
+  gap: 1rem;
+  padding: 0.5rem 0.875rem;
+  border-top: 1px solid var(--border);
+  font-size: 0.75rem;
+  color: var(--muted-foreground);
+}
+
+.footer span {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.375rem;
+}

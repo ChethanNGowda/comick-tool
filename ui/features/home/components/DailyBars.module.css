@@ -1,0 +1,83 @@
+/* SPDX-License-Identifier: GPL-3.0-only
+   Copyright (C) 2026  */
+
+.figure {
+  min-width: 0;
+  margin: 0;
+}
+
+.scroll {
+  overflow-x: auto;
+}
+
+/* Scales with its panel, so it fills whatever width it's given. */
+.svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  min-width: 18rem;
+}
+
+.grid {
+  stroke: var(--border);
+  stroke-width: 1;
+}
+
+.baseline {
+  stroke: #4b5563;
+  stroke-width: 1;
+}
+
+.axis {
+  fill: var(--muted-foreground);
+  font-size: 9px;
+}
+
+.value {
+  fill: var(--foreground-strong);
+  font-size: 10px;
+  font-weight: 600;
+}
+
+.hit {
+  fill: transparent;
+}
+
+.slot:hover .hit {
+  fill: rgb(55 65 81 / 0.35);
+}
+
+/* Bars grow up from the baseline, left to right. Scaling a transform keeps
+   it on the compositor, so it costs next to nothing on slow hardware. */
+.bar {
+  fill: #3b82f6;
+  pointer-events: none;
+  transform-box: fill-box;
+  transform-origin: bottom;
+  animation: grow 520ms var(--ease-out) both;
+  animation-delay: calc(350ms + var(--n, 0) * 12ms);
+}
+
+@keyframes grow {
+  from {
+    transform: scaleY(0);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .bar {
+    animation: none;
+  }
+}
+
+.slot:hover .bar {
+  fill: #38b2ac;
+}
+
+.empty {
+  margin: 0;
+  padding: 1.5rem 0;
+  text-align: center;
+  font-size: 0.875rem;
+  color: var(--muted-foreground);
+}

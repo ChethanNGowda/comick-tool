@@ -1,0 +1,97 @@
+/* SPDX-License-Identifier: GPL-3.0-only
+   Copyright (C) 2026  */
+
+.dialog {
+  --modal-height: min(52rem, calc(100dvh - 2rem));
+  width: min(42rem, calc(100vw - 2rem));
+  max-height: var(--modal-height);
+  margin: auto;
+  padding: 0;
+  overflow: hidden;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  background: var(--card);
+  color: var(--foreground);
+  box-shadow: 0 24px 60px rgb(0 0 0 / 0.5);
+  opacity: 1;
+  transform: none;
+  transition:
+    opacity 160ms var(--ease-out),
+    transform 160ms var(--ease-out),
+    overlay 160ms allow-discrete,
+    display 160ms allow-discrete;
+}
+
+@starting-style {
+  .dialog[open] {
+    opacity: 0;
+    transform: scale(0.98) translateY(6px);
+  }
+}
+
+.dialog::backdrop {
+  background: rgb(3 7 18 / 0.65);
+  backdrop-filter: blur(2px);
+}
+
+/* The panel fills the dialog so only the body scrolls and the header and
+   footer stay put on a long episode. Its height leaves out the dialog's
+   1px border, or the footer's bottom edge gets clipped. */
+.panel {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  max-height: calc(var(--modal-height) - 2px);
+}
+
+.header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 1rem 1rem 0.875rem 1.25rem;
+  border-bottom: 1px solid var(--border);
+}
+
+.heading {
+  display: grid;
+  gap: 0.125rem;
+  min-width: 0;
+}
+
+.title {
+  font-size: 1.0625rem;
+  font-weight: 700;
+  color: var(--foreground-strong);
+}
+
+.subtitle {
+  margin: 0;
+  overflow: hidden;
+  font-size: 0.8125rem;
+  color: var(--muted-foreground);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.actions {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 0.25rem;
+}
+
+.body {
+  overflow-y: auto;
+  padding: 1.25rem;
+}
+
+.footer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 0.5rem;
+  padding: 0.875rem 1.25rem;
+  border-top: 1px solid var(--border);
+  background: rgb(31 41 55 / 0.4);
+}

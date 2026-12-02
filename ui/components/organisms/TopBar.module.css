@@ -1,0 +1,153 @@
+/* SPDX-License-Identifier: GPL-3.0-only
+   Copyright (C) 2026  */
+
+/* Three columns with equal outer ones, so the search box sits in the true
+   centre of the bar however wide the brand and the version controls are. */
+.bar {
+  position: sticky;
+  top: 0;
+  z-index: 40;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(16rem, 32rem) minmax(0, 1fr);
+  align-items: center;
+  gap: 1rem;
+  height: var(--header-height);
+  /* Lines its edges up with the centred page below once the screen is
+     wider than --shell-max. */
+  --edge: max(1rem, calc((100% - var(--shell-max)) / 2 + 1rem));
+  padding: 0 max(var(--edge), env(safe-area-inset-right)) 0 max(var(--edge), env(safe-area-inset-left));
+  border-bottom: 1px solid rgb(91 105 118 / 0.25);
+  background: rgb(16 22 29 / 0.9);
+  backdrop-filter: blur(18px) saturate(130%);
+}
+
+.brand {
+  display: flex;
+  align-items: center;
+  justify-self: start;
+  gap: 0.625rem;
+  min-width: 0;
+  border-radius: var(--radius-md);
+  color: inherit;
+}
+
+.brand:hover {
+  color: inherit;
+}
+
+.middle {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 0.25rem;
+  min-width: 0;
+  /* Page links that don't fit a narrow phone slide sideways instead of
+     being cut off. */
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.middle::-webkit-scrollbar {
+  display: none;
+}
+
+.logo {
+  display: grid;
+  flex: none;
+  filter: drop-shadow(0 5px 12px rgb(56 178 172 / 0.18));
+}
+
+.names {
+  display: grid;
+  gap: 0.0625rem;
+  min-width: 0;
+  line-height: 1.15;
+}
+
+.title {
+  font-size: 1rem;
+  font-weight: 700;
+  color: var(--foreground-strong);
+  white-space: nowrap;
+}
+
+.accent {
+  color: var(--link);
+}
+
+.subtitle {
+  overflow: hidden;
+  font-size: 0.75rem;
+  color: var(--muted-foreground);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.search {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  width: 100%;
+  height: 2.25rem;
+  padding: 0 0.5rem 0 0.75rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  background: var(--secondary);
+  color: var(--muted-foreground);
+  font-size: 0.875rem;
+  cursor: pointer;
+  transition: border-color 120ms;
+}
+
+.search:hover {
+  border-color: rgb(93 209 200 / 0.65);
+}
+
+.searchLabel {
+  flex: 1;
+  overflow: hidden;
+  text-align: left;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.end {
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+  gap: 0.5rem;
+  min-width: 0;
+}
+
+@media (max-width: 720px) {
+  .bar {
+    grid-template-columns: auto minmax(0, 1fr) auto;
+  }
+  /* The brand keeps its width here instead of being squeezed under the
+     search button. */
+  .brand,
+  .names {
+    min-width: auto;
+  }
+  .subtitle,
+  .searchLabel {
+    display: none;
+  }
+  .search {
+    justify-self: center;
+    width: auto;
+  }
+}
+
+/* Phones: the logo alone says which app this is. */
+@media (max-width: 420px) {
+  .bar {
+    gap: 0.5rem;
+  }
+  .names {
+    display: none;
+  }
+  .middle {
+    justify-content: flex-start;
+  }
+}

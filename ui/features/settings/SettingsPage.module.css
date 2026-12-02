@@ -1,0 +1,133 @@
+/* SPDX-License-Identifier: GPL-3.0-only
+   Copyright (C) 2026  */
+
+.page {
+  display: grid;
+  gap: 1.25rem;
+  max-width: 64rem;
+  margin-inline: auto;
+}
+
+.header {
+  display: grid;
+  gap: 0.75rem;
+  padding: clamp(1rem, 3vw, 1.5rem);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  background: radial-gradient(ellipse at 0% 0%, rgb(56 178 172 / 0.1), transparent 60%), var(--card);
+}
+
+.headingRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+}
+
+.eyebrow {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  margin: 0 0 0.3rem;
+  color: var(--link);
+  font-size: 0.6875rem;
+  font-weight: 700;
+  letter-spacing: 0.09em;
+}
+
+.title {
+  font-size: clamp(1.75rem, 4vw, 2.25rem);
+  font-weight: 800;
+  letter-spacing: -0.03em;
+}
+
+.localTag {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.4rem 0.65rem;
+  border: 1px solid rgb(93 209 200 / 0.24);
+  border-radius: 999px;
+  background: rgb(56 178 172 / 0.08);
+  color: var(--info-text);
+  font-size: 0.75rem;
+  font-weight: 600;
+}
+
+.summary {
+  margin: 0;
+  line-height: 1.6;
+  color: var(--muted-foreground);
+}
+
+.summary code {
+  padding: 0.0625rem 0.3rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  color: var(--foreground);
+}
+
+.card {
+  display: grid;
+  gap: 1rem;
+  padding: clamp(0.875rem, 2.5vw, 1.25rem);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  background: var(--card);
+}
+
+.terms {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.875rem;
+  padding: 1rem 1.125rem;
+  border: 1px solid rgb(192 132 252 / 0.35);
+  border-radius: var(--radius-lg);
+  background: rgb(192 132 252 / 0.07);
+  color: var(--warning);
+}
+
+.terms[data-ok="true"] {
+  border-color: rgb(16 185 129 / 0.35);
+  background: rgb(16 185 129 / 0.07);
+  color: #6ee7b7;
+}
+
+.termsText {
+  flex: 1;
+  min-width: 14rem;
+}
+
+.termsTitle {
+  margin: 0;
+  font-weight: 700;
+  color: var(--foreground-strong);
+}
+
+.termsNote {
+  margin: 0.125rem 0 0;
+  font-size: 0.8125rem;
+  color: var(--muted-foreground);
+}
+
+.tick {
+  flex: none;
+}
+
+@media (max-width: 560px) {
+  .headingRow {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
+  .termsText {
+    min-width: 0;
+  }
+
+  .terms > button {
+    width: 100%;
+  }
+}

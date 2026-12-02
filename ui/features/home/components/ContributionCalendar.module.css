@@ -1,0 +1,87 @@
+/* SPDX-License-Identifier: GPL-3.0-only
+   Copyright (C) 2026  */
+
+.figure {
+  display: grid;
+  gap: 0.75rem;
+  margin: 0;
+}
+
+/* A year doesn't always fit its half of the page, so it scrolls sideways
+   inside its card. Right to left makes it open on the newest weeks, the
+   end people care about, without a script to set the scroll. */
+.scroll {
+  overflow-x: auto;
+  padding-bottom: 0.25rem;
+  direction: rtl;
+}
+
+.svg {
+  display: block;
+  direction: ltr;
+}
+
+/* Only days with commits animate, a handful of cells rather than all 371,
+   and only with opacity and transform. */
+.filled {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: pop 360ms var(--ease-out) both;
+  animation-delay: calc(300ms + var(--n, 0) * 20ms);
+}
+
+@keyframes pop {
+  from {
+    opacity: 0;
+    transform: scale(0.4);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .filled {
+    animation: none;
+  }
+}
+
+.axis {
+  fill: var(--muted-foreground);
+  font-size: 9px;
+}
+
+.cell {
+  transition: stroke 100ms;
+}
+
+.cell:hover {
+  stroke: var(--foreground-strong);
+  stroke-width: 1;
+}
+
+.caption {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 0.5rem 1rem;
+  font-size: 0.75rem;
+  color: var(--muted-foreground);
+}
+
+.legend {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+}
+
+.swatch {
+  width: 10px;
+  height: 10px;
+  border-radius: 2px;
+}
+
+.legend .swatch:first-of-type {
+  margin-left: 4px;
+}
+
+.legend .swatch:last-of-type {
+  margin-right: 4px;
+}

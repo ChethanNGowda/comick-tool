@@ -1,0 +1,23 @@
+/* SPDX-License-Identifier: GPL-3.0-only
+   Copyright (C) 2026  */
+
+.flow {
+  display: grid;
+  gap: 1.5rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* Matches the note a held file step shows, so every waiting step reads the same. */
+.waiting {
+  margin: 0;
+  font-size: 0.875rem;
+  color: var(--muted-foreground);
+}
+
+.missing {
+  margin: 0;
+  font-size: 0.875rem;
+  color: var(--destructive);
+}

@@ -1,1 +1,0 @@
-"""External metadata source connectors."""

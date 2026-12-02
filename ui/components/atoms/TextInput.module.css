@@ -1,0 +1,52 @@
+/* SPDX-License-Identifier: GPL-3.0-only
+   Copyright (C) 2026  */
+
+.control {
+  width: 100%;
+  height: 2.375rem;
+  padding: 0 0.75rem;
+  border: 1px solid var(--input);
+  border-radius: var(--radius-md);
+  background: var(--secondary);
+  color: var(--foreground-strong);
+  font-size: 0.875rem;
+  /* Chromium clips an input's text to its line box. At 1.5 the tails of
+     g and p got cut on scaled displays, so give them room. The box height
+     is fixed above, so this only moves the clip edge, not the layout. */
+  line-height: 1.75;
+  transition: border-color 120ms;
+}
+
+.area {
+  height: auto;
+  min-height: 6rem;
+  padding: 0.5rem 0.75rem;
+  line-height: 1.5;
+  resize: vertical;
+}
+
+.control[aria-invalid="true"] {
+  border-color: rgb(248 113 113 / 0.7);
+}
+
+.control::placeholder {
+  color: var(--muted-foreground);
+}
+
+.control:hover {
+  border-color: #6b7280;
+}
+
+.control:focus-visible {
+  outline: none;
+  border-color: var(--ring);
+  box-shadow: 0 0 0 3px rgb(93 209 200 / 0.22);
+}
+
+.select {
+  appearance: none;
+  padding-right: 2rem;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' fill='none' stroke='%239ca3af' stroke-width='2' stroke-linecap='round' stroke-linejoin='round' viewBox='0 0 24 24'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 0.625rem center;
+}

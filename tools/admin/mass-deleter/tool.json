@@ -1,0 +1,61 @@
+{
+  "name": "Mass Deleter",
+  "summary": "Delete chapters or episodes in bulk, from a comic or from one user's uploads.",
+  "flow": "mass-delete",
+  "scripts": [
+    {
+      "id": "delete",
+      "file": "mass_delete.py",
+      "title": "Delete chapters or episodes",
+      "summary": "Anything left blank gets asked in the console. Deleting always needs DELETE typed in the console.",
+      "needsCookie": true,
+      "fields": [
+        {
+          "flag": "--slug",
+          "type": "text",
+          "label": "Comic or anime",
+          "slugFrom": ["comic", "anime"],
+          "placeholder": "solo-leveling, or its ComicK link",
+          "hint": "Paste its ComicK link or type the slug."
+        },
+        {
+          "flag": "--user",
+          "type": "text",
+          "label": "User",
+          "placeholder": "https://comick.dev/user/<id>/uploaded-chapters",
+          "hint": "Their profile link, or just the user id."
+        },
+        { "flag": "--type", "type": "select", "label": "What to delete", "options": ["chapter", "episode"] },
+        { "flag": "--lang", "type": "text", "label": "Language", "placeholder": "en, or all", "hint": "Use a language code or all. Leave blank to choose in the run console; the default is en." },
+        { "flag": "--group", "type": "text", "label": "Only from group", "placeholder": "Choose from available groups", "hint": "Enter an exact group name, or leave blank to see the available groups in the run console." },
+        {
+          "flag": "--comic",
+          "type": "text",
+          "label": "Only from comic",
+          "slugFrom": ["comic", "anime"],
+          "placeholder": "Any comic",
+          "hint": "A slug or link, to keep to one comic's chapters."
+        },
+        {
+          "flag": "--select",
+          "type": "text",
+          "label": "Which numbers",
+          "placeholder": "1-10, 12.5 or all",
+          "hint": "Enter a number range such as 1-10, or leave blank to choose after the filters in the run console."
+        },
+        {
+          "flag": "--reason",
+          "type": "text",
+          "label": "Reason",
+          "multiline": true,
+          "maxLength": 500,
+          "appended": "Mass deleted by ComicK MassDeleter. (https://github.com/ChethanNGowda/comick-tool)",
+          "placeholder": "Why these are being deleted",
+          "hint": "Reviewers and the audit log see this."
+        },
+        { "flag": "--dry-run", "type": "bool", "label": "Dry run, delete nothing", "hint": "Go through every check and list what would be deleted, without deleting anything." }
+      ]
+    }
+  ],
+  "files": []
+}

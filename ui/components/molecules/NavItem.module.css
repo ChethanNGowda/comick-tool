@@ -1,0 +1,92 @@
+/* SPDX-License-Identifier: GPL-3.0-only
+   Copyright (C) 2026  */
+
+.item {
+  display: flex;
+  width: 100%;
+  min-height: 2.25rem;
+  align-items: flex-start;
+  gap: 0.5rem;
+  padding: 0.4375rem 0.5rem;
+  border: 0;
+  border-radius: var(--radius-md);
+  background: transparent;
+  color: rgb(209 213 219 / 0.9);
+  text-align: left;
+  cursor: pointer;
+  transition:
+    background-color 120ms,
+    color 120ms;
+}
+
+.item:hover {
+  background: var(--accent);
+  color: var(--foreground-strong);
+}
+
+.neutral {
+  color: var(--foreground);
+}
+
+/* Still a link, so the overlay can say why, but plainly not for you. */
+.locked .label {
+  color: var(--muted-foreground);
+  text-decoration: line-through;
+  text-decoration-color: rgb(248 113 113 / 0.6);
+}
+
+.locked .icon {
+  opacity: 0.45;
+}
+
+.lockMark {
+  flex: none;
+  align-self: center;
+  margin-left: auto;
+  color: var(--destructive);
+}
+
+.active {
+  background: linear-gradient(90deg, rgb(56 178 172 / 0.14), rgb(27 36 46 / 0.9));
+  color: var(--foreground-strong);
+  box-shadow: inset 2px 0 var(--primary);
+}
+
+.icon {
+  flex: none;
+  margin-top: 0.1875rem;
+  opacity: 0.85;
+}
+
+.item:hover .icon,
+.active .icon {
+  opacity: 1;
+}
+
+.primary {
+  color: var(--link);
+}
+
+.destructive {
+  color: var(--destructive);
+}
+
+.success {
+  color: #34d399;
+}
+
+.text {
+  display: grid;
+  min-width: 0;
+}
+
+.label {
+  font-size: 0.875rem;
+  font-weight: 500;
+}
+
+.detail {
+  font-size: 0.75rem;
+  color: var(--muted-foreground);
+  line-height: 1.35;
+}

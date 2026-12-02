@@ -1,0 +1,38 @@
+/* SPDX-License-Identifier: GPL-3.0-only
+   Copyright (C) 2026  */
+
+.page {
+  display: grid;
+  place-items: center;
+  min-height: 100vh;
+  padding: 2rem max(1rem, env(safe-area-inset-right)) 2rem max(1rem, env(safe-area-inset-left));
+}
+
+.box {
+  display: grid;
+  justify-items: center;
+  width: min(30rem, 100%);
+}
+
+.logo {
+  margin-bottom: 2rem;
+}
+
+.button {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  height: 2.5rem;
+  padding: 0 1rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background: var(--secondary);
+  color: var(--foreground-strong);
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+
+.button:hover {
+  border-color: #4b5563;
+  color: var(--foreground-strong);
+}

@@ -1,77 +1,174 @@
-# CatalogDesk
+<div align="center">
 
-CatalogDesk is a private manga, comics and anime metadata catalog for local use on one Windows PC. The supported workflow runs Next.js, FastAPI, project-local SQLite (`sqlite3` from Python's standard library), and a local Python worker. It does not require Docker, MongoDB, Redis, Celery, a cloud database, an account or a login. Internet access is used only for enabled provider APIs and dataset retrieval.
+# ComicK Tools
 
-## Windows quick start
+**Bulk tools for ComicK, run from your own computer.**
 
-Requirements: Windows 10 or later, Python 3.11+, Node.js 20.9+, and npm.
+Upload a whole anime season in minutes, tidy up chapters in bulk, and do it all from a simple page in your browser.
+
+[![Version](https://img.shields.io/badge/version-1.1.0-2563eb)](CHANGELOG.md)
+[![License: GPL v3](https://img.shields.io/badge/license-GPL--3.0-2563eb)](LICENSE)
+[![Python 3.8+](https://img.shields.io/badge/python-3.8%2B-3776ab)](https://www.python.org/downloads/)
+[![Node 20.9+](https://img.shields.io/badge/node-20.9%2B-339933)](https://nodejs.org/en/download)
+[![Windows · macOS · Linux](https://img.shields.io/badge/runs%20on-Windows%20%7C%20macOS%20%7C%20Linux-6b7280)](run/README.md)
+
+<img src="docs/images/crunchyroll-importer.jpg" alt="The Crunchyroll Importer open in ComicK Tools, showing the numbered steps" width="800">
+
+</div>
+
+## What is this?
+
+[ComicK](https://comick.dev) lets people add chapters and anime episodes one at a time through its website. That's fine for one or two, and slow for a whole season.
+
+ComicK Tools does the repetitive part for you. You give it the information once, check it over, and it sends everything to ComicK using **your own account**, just as if you had filled in the website's forms yourself.
+
+- **It runs on your computer.** Nothing is uploaded to us, and there's no account to make.
+- **It works in your browser.** You open a page, follow numbered steps, and watch the progress live.
+- **You stay in control.** Every step can be checked before anything is sent, and destructive actions always ask first.
+
+## The tools
+
+| Tool | Who can use it | What it does |
+| --- | --- | --- |
+| [**Crunchyroll Importer**](tools/public/crunchyroll-importer/README.md) | Anyone with a ComicK account | Turns a season from Crunchyroll into ComicK episodes, with titles, dates, durations and preview images. |
+| [**Mass Deleter**](tools/admin/mass-deleter/README.md) | Trusted users, moderators and admins | Removes many chapters or episodes at once, from a comic or from one user's uploads. |
+
+More tools can be added over time. Each one lives in its own folder, see [Contributing](docs/contributing.md).
+
+## Get started
+
+You need two free programs, then a double click.
+
+### 1. Download ComicK Tools
+
+Click the green **Code** button at the top of this page and pick **Download ZIP**, then unzip it somewhere easy to find, like your Documents folder.
+
+This project is already checked out locally, so no additional clone step is needed.
+
+### 2. Install Python and Node.js
+
+| Program | Version | Where to get it |
+| --- | --- | --- |
+| Python | 3.8 or newer | [python.org/downloads](https://www.python.org/downloads/) |
+| Node.js | 20.9 or newer (the "LTS" one) | [nodejs.org/en/download](https://nodejs.org/en/download) |
+
+> [!TIP]
+> On Windows, tick **Add python.exe to PATH** on the first screen of the Python installer. It saves a lot of trouble later.
+
+### 3. Start it
+
+Open the `run` folder and double click the starter for your computer:
+
+| Your computer | Double click |
+| --- | --- |
+| Windows 11 | `run\windows\start.bat` |
+| Windows 10 | `run\windows\win10\start.bat` |
+| Windows 7 | `run\windows\win7\start.bat` (command line menu, the web page needs Windows 10 or newer) |
+| Mac | `run/macos/start.command` |
+| Linux | `run/linux/start.sh` |
+
+It checks that everything is installed, tells you exactly what to download if something is missing, and then starts. The first start takes a minute while it sets itself up. When you see an address like `http://localhost:4321`, open it in your browser.
+
+### 4. Connect your ComicK account
+
+The first time, the page asks you to accept the [Terms of Service](legal/terms.txt), then to paste your ComicK **session cookie** under **Settings**. The cookie is how the tools act as you. The [auth guide](docs/auth.md) shows how to copy it in about a minute.
+
+<p align="center"><img src="docs/images/settings.jpg" alt="The Settings page with the session cookie and speed limits" width="700"></p>
+
+That's it. Pick a tool from the menu on the left and follow its steps.
+
+## Local baseline clone
+
+This checkout is a local starting copy of ComicK Tools for private development. It keeps the existing Python command-line tools and Next.js interface. Original license and source notices remain in place.
+
+On Windows 10 or 11, open PowerShell in this project folder and run:
 
 ```powershell
-Set-Location 'C:\path\to\catalogdesk'
-Set-ExecutionPolicy -Scope Process -ExecutionPolicy Bypass
-.\scripts\windows\setup.ps1
-.\scripts\windows\start.ps1
+.\run\windows\check.bat
+.\run\windows\start.bat
 ```
 
-Open <http://127.0.0.1:3000>. The API is at <http://127.0.0.1:8000>. The dashboard opens directly, without an account or login. Both services bind to loopback only. Stop only CatalogDesk-managed processes with `.\scripts\windows\stop.ps1`. See [Windows local setup](docs/WINDOWS_LOCAL_SETUP.md) for setup and recovery instructions.
+The launcher installs the pinned UI dependencies on first start, builds the production UI if needed, then prints the local address (normally `http://localhost:4321`). Stop it with `Ctrl+C`. Manual setup and other operating systems are covered by [docs/setup.md](docs/setup.md) and [run/README.md](run/README.md). Python 3.8+ is required for the tools; Node.js 20.9+ and npm are required for the UI. The Python tools use only the standard library.
 
-## Local data and request protection
+ComicK actions require an owner-supplied `COMICK_SESSION_TOKEN` in the ignored root `.env`; the session cookie is never bundled with this clone. The user must accept the included terms before any ComicK request. Without a token, the local UI can start, but account-dependent tools cannot connect. See [docs/auth.md](docs/auth.md) and [docs/setup.md](docs/setup.md) for the full environment variable list. Network mode remains off unless `COMICK_TOOLS_NETWORK=true` is explicitly set.
 
-SQLite is stored at `data/database/catalogdesk.sqlite3`. Catalog metadata, source observations, audit history and jobs reside in that file. Covers, screenshots, authorized local media, exports, backups, temporary processing, cache, job staging and logs stay under `data/`. Setup preserves existing `.env` and database files. Existing MongoDB files, Docker volumes and backups are not removed.
+## How it works
 
-There is no owner account, login, session, registration or login throttling. API mutations use a short-lived double-submit CSRF token and validate browser origins; API hosts are restricted to loopback, CORS is explicit, and security headers remain enabled. Local access is intended for the PC owner. Do not bind services to `0.0.0.0` or expose them through a router/firewall.
-
-The local job queue uses SQLite transactions and worker leases. The current worker task imports official IMDb bulk datasets only when the personal-use licensing gate is enabled and files are present. MangaDex title and chapter metadata can be discovered directly from its public API in Discovery; chapter metadata imports are explicit and do not download page images.
-
-CatalogDesk can connect directly to a ComicK account through its official OAuth Library API. Register a public app and exact loopback callback, then set `COMICK_CLIENT_ID` in `.env`; see [ComicK integration setup](docs/COMICK_INTEGRATION.md). OAuth tokens are encrypted with current-Windows-user DPAPI. Manga/anime library read and explicitly approved status/progress/rating writes are supported after consent. The official episode-creation mention has no reviewed public request schema, so episode creation is disabled; chapter publishing is unsupported.
-
-The **ComicK library manager** (`/comick/manage`) supports reviewed bulk status changes and unfollowing titles from your own library. Unfollowing removes the personal follow entry and can also remove saved notes, ratings, and custom-list membership. It does not delete catalog episodes, chapters, or titles. Each batch is previewed and confirmed, then processed sequentially with per-item results; removals are only shown successful after a follow-up read confirms absence. See [API docs](docs/API.md) for the workflow endpoints.
-
-The **Discovery** page searches the local catalog and MangaDex's public catalog, plus enabled IMDb data and ComicK's OAuth title lookup. MangaDex titles can be imported with their aliases, source ID, provenance and raw provider observation; the selected title's language-filtered chapter metadata can then be previewed or imported into SQLite. Pagination completeness is shown, and incomplete listings are not treated as missing content. CatalogDesk does not accept ComicK website cookies: current [ComicK developer docs](https://comick.dev/docs) say not to request or use session cookies as API credentials. The ComicK Tools cookie workflow is a reference only and is not an official ComicK API authentication method.
-
-## Operations
-
-```powershell
-.\scripts\windows\status.ps1
-.\scripts\windows\cleanup.ps1 -Report
-.\scripts\windows\cleanup.ps1 -DryRun
-.\scripts\windows\backup.ps1
-.\scripts\windows\restore.ps1 -Backup 'catalogdesk-<timestamp>.zip'
-.\scripts\windows\test.ps1
+```mermaid
+flowchart LR
+    you(["You"]) --> page["A page in your browser"]
+    page --> server["ComicK Tools<br/>on your computer"]
+    server --> scripts["The tool scripts"]
+    scripts -- "your cookie, only here" --> comick[("ComicK")]
+    server -. "reads and saves" .-> files[("Your settings<br/>and files")]
 ```
 
-Restore is preview-only unless `-Apply` is specified. Applying requires the app stopped and a typed confirmation; it creates a safety backup first. See [backup and restore](docs/BACKUP_RESTORE.md).
+1. **You** fill in a few fields on the page.
+2. **The page** hands them to a small server that runs only on your computer.
+3. **The server** starts the tool, which talks to ComicK with your cookie.
+4. **You watch** the tool's progress live, and can answer its questions or stop it.
 
-## Existing MongoDB data
+Your cookie stays in a file on your computer called `.env`, and is only ever sent to ComicK. More detail, in plain words, in [How it works](docs/architecture.md).
 
-MongoDB is not used at runtime. If older data exists, preserve its source and export catalog collections as JSON using the appropriate `mongoexport --jsonArray` commands. The additive importer does not connect to or modify MongoDB, and does not import obsolete authentication collections. Keep old database files, backups and Docker volumes until imported CatalogDesk data has been checked and backed up. See [Windows local setup](docs/WINDOWS_LOCAL_SETUP.md).
+## A look around
 
-## Tests and current limits
+<table>
+  <tr>
+    <td width="60%"><img src="docs/images/mass-deleter.jpg" alt="The Mass Deleter's step by step flow"></td>
+    <td width="40%"><img src="docs/images/phone.jpg" alt="ComicK Tools on a phone"></td>
+  </tr>
+  <tr>
+    <td>The Mass Deleter walks you through what to delete, and why, before anything happens.</td>
+    <td>It works on phones and tablets too, and scales up on large screens.</td>
+  </tr>
+</table>
 
-Backend tests use temporary or in-memory SQLite fixtures and cover unauthenticated local catalog access, CSRF/origin protections, catalog CRUD, source IDs, IMDb reconciliation, jobs, cleanup, SQLite concurrency, persistence, JSON migration and backup/restore. Frontend lint and production build run with `scripts\windows\test.ps1`.
+## Using the command line instead
 
-IMDb bulk/GraphQL features retain their licensing gates. MangaDex title search, title import and English chapter metadata import were live-verified on 2026-12-02 against the public API using an isolated in-memory SQLite catalog; the owner's database was not modified. This does not verify other titles/languages or continuous availability. ComicK OAuth/library behavior is still not live-verified against an account, and its separate public Catalog API remains unwired because its official schema was inaccessible. AniList, Jikan/MAL, AniDB, MangaBaka, MangaUpdates, TVDB and TMDB are not functional connectors in this checkout. Anime episode discovery, episode-title/runtime completion from a live provider, anime season completeness, automated recurring provider discovery, broad title completion, external publishing, timeline capture and browser end-to-end coverage remain incomplete. A successful local startup does not represent a live provider check.
+Every tool also runs without the web page, which is handy for scripts or older computers. Each tool's README lists its commands. For example:
 
-The **Duplicates** section reports exact normalized title collisions within the same catalog scope. It is an advisory review tool and will not merge or delete records. See the [ComicK Tools comparison](docs/COMICK_TOOLS_COMPARISON.md) for the reference audit, licensing decision and provider boundaries.
+```bash
+python tools/public/crunchyroll-importer/format_episodes.py
+python tools/public/crunchyroll-importer/upload_episodes.py --slug your-anime-slug
+```
 
-The **Scan Completeness** page compares page-number and page-count manifests that you provide from authorized sources. It can flag incomplete listings, source-reported unavailable pages, differing counts and page hashes. These are possible discrepancies, not proof that scans are missing. The feature stores page metadata only and does not fetch, decrypt, proxy or transfer chapter images.
+Anything you leave out, the tool asks for. Every question has a matching option, so nothing ever has to be typed by hand.
 
-## Pinned stack
+## Safety and privacy
 
-Python 3.11+, FastAPI 0.115.12, Pydantic 2.14.4, built-in `sqlite3`, Node 24, Next.js 15.5.29, React 19.1.0 and TypeScript 5.8.3. Python pins are in `backend/requirements.txt`; frontend pins are in `frontend/package-lock.json`.
+- **Your cookie never leaves your computer**, except to ComicK itself.
+- **The page only opens on your own computer** unless you switch on network mode in Settings, which lets other devices on your Wi-Fi use it. It has no password, so only turn it on at home.
+- **Nothing runs until you accept the Terms**, and nothing connects to ComicK before that.
+- **Deleting always asks first**, and the Mass Deleter needs `DELETE` typed to go ahead.
+
+The full details are in the [Privacy Policy](legal/privacy.txt) and [Terms of Service](legal/terms.txt).
 
 ## Documentation
 
-- [Windows local setup](docs/WINDOWS_LOCAL_SETUP.md)
-- [Architecture](docs/ARCHITECTURE.md)
-- [Database schema](docs/DATABASE_SCHEMA.md)
-- [API](docs/API.md)
-- [Security](docs/SECURITY.md)
-- [Backup and restore](docs/BACKUP_RESTORE.md)
-- [Temporary storage cleanup](docs/STORAGE_CLEANUP.md)
-- [Provider integrations](docs/PROVIDER_INTEGRATIONS.md)
-- [IMDb licensing and connector](docs/IMDB_CONNECTOR.md)
-- [ComicK account integration](docs/COMICK_INTEGRATION.md)
-- [Testing](docs/TESTING.md)
-- [SQLite migration plan](docs/SQLITE_MIGRATION_PLAN.md)
-- [Implementation progress](docs/IMPLEMENTATION_PROGRESS.md)
+| Guide | What's in it |
+| --- | --- |
+| [Starting it](run/README.md) | The launchers for each system, and what they check. |
+| [Setup](docs/setup.md) | Installing by hand, and every setting in `.env`. |
+| [Auth](docs/auth.md) | Copying your ComicK session cookie. |
+| [How it works](docs/architecture.md) | How the pieces fit together, with diagrams. |
+| [Design](docs/design.md) | How the page looks and why. |
+| [Web UI](ui/README.md) | The browser page in detail, for developers. |
+| [Contributing](docs/contributing.md) | Reporting bugs, suggesting ideas, and changing the code. |
+| [Changelog](CHANGELOG.md) | What changed in each version. |
+
+## Project layout
+
+```
+comick-tools/
+├── run/                 starters for Windows, macOS and Linux
+├── tools/
+│   ├── public/          tools any account can use
+│   └── admin/           tools for trusted users and above
+├── lib/comick_tools/    code the tools share (console, .env, ComicK API)
+├── ui/                  the browser page and its local server
+├── docs/                guides and images
+├── legal/               terms, privacy policy, open-source package list
+├── .env.example         every setting, empty, with a note
+└── VERSION              the current version
+```
+

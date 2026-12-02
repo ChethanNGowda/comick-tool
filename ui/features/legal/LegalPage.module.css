@@ -1,0 +1,362 @@
+/* SPDX-License-Identifier: GPL-3.0-only
+   Copyright (C) 2026  */
+
+/*
+  Legal pages read like a document rather than an app screen: the text is
+  set in a book serif at a comfortable measure, while headings, the
+  contents and the controls stay in Inter like the rest of the tools.
+  The serif stack is fonts every system already has, so nothing new is
+  downloaded and the privacy policy's font note stays true.
+*/
+.page {
+  --serif: "Charter", "Iowan Old Style", "Source Serif Pro", Georgia, Cambria, "Times New Roman", serif;
+  --measure: 42rem;
+  max-width: calc(15rem + 3rem + var(--measure));
+  /* Centred in the space beside the sidebar, so wide screens don't leave
+     all the room on one side. */
+  margin-inline: auto;
+}
+
+.tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem;
+  width: fit-content;
+  max-width: 100%;
+  margin-bottom: 2.5rem;
+  padding: 0.25rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background: rgb(55 65 81 / 0.3);
+}
+
+.tab {
+  padding: 0.375rem 0.75rem;
+  border-radius: calc(var(--radius-md) - 2px);
+  color: var(--muted-foreground);
+  font-size: 0.8125rem;
+  font-weight: 600;
+  transition: color 120ms;
+}
+
+.tab:hover {
+  color: var(--foreground-strong);
+}
+
+.active,
+.active:hover {
+  background: var(--card);
+  color: var(--foreground-strong);
+}
+
+/* The title carries the page. Summary in the serif, as the first line of
+   the document itself. */
+.header {
+  display: grid;
+  gap: 0.875rem;
+  max-width: var(--measure);
+  margin-bottom: 3rem;
+}
+
+.title {
+  font-size: clamp(2.25rem, 5vw, 3.25rem);
+  font-weight: 800;
+  line-height: 1.02;
+  letter-spacing: -0.035em;
+}
+
+.summary {
+  margin: 0;
+  font-family: var(--serif);
+  font-size: 1.25rem;
+  line-height: 1.5;
+  color: var(--foreground);
+}
+
+.meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.375rem 1.5rem;
+  margin-top: 0.25rem;
+  font-size: 0.8125rem;
+  color: var(--muted-foreground);
+}
+
+.meta span {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4375rem;
+}
+
+.meta code {
+  font-size: 0.75rem;
+  color: var(--foreground);
+}
+
+.layout {
+  display: grid;
+  grid-template-columns: minmax(0, var(--measure));
+  gap: 3rem;
+  align-items: start;
+}
+
+.withToc {
+  grid-template-columns: 15rem minmax(0, var(--measure));
+}
+
+/* Contents: quiet until it marks where you are. */
+.toc {
+  position: sticky;
+  top: calc(var(--header-height) + 1.5rem);
+  display: grid;
+  align-content: start;
+  gap: 0.625rem;
+  max-height: calc(100vh - var(--header-height) - 3rem);
+  overflow-y: auto;
+}
+
+.tocTitle {
+  margin: 0;
+  padding-left: 0.875rem;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  color: var(--foreground);
+}
+
+.toc ol {
+  display: grid;
+  margin: 0;
+  padding: 0;
+  border-left: 1px solid var(--border);
+  list-style: none;
+}
+
+/* Number and title side by side, so a title that wraps lines up with
+   itself instead of running back under the number. */
+.toc a {
+  display: flex;
+  gap: 0.375rem;
+  margin-left: -1px;
+  padding: 0.3125rem 0.75rem 0.3125rem 0.875rem;
+  border-left: 2px solid transparent;
+  color: var(--muted-foreground);
+  font-size: 0.8125rem;
+  line-height: 1.4;
+  transition:
+    color 160ms,
+    border-color 160ms;
+}
+
+.toc a:hover {
+  color: var(--foreground-strong);
+}
+
+.tocCurrent,
+.tocCurrent:hover {
+  border-left-color: var(--link);
+  color: var(--foreground-strong);
+}
+
+.tocNumber {
+  flex: none;
+  min-width: 1.25rem;
+  color: rgb(156 163 175 / 0.55);
+  font-variant-numeric: tabular-nums;
+}
+
+.tocCurrent .tocNumber {
+  color: var(--link);
+}
+
+/* The document. */
+.doc {
+  min-width: 0;
+}
+
+.section {
+  scroll-margin-top: calc(var(--header-height) + 1.5rem);
+}
+
+.section + .section {
+  margin-top: 2.75rem;
+}
+
+.heading {
+  margin-bottom: 1rem;
+  font-size: 1.3125rem;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+}
+
+.headingLink {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 0.625rem;
+  color: var(--foreground-strong);
+}
+
+.headingLink:hover {
+  color: var(--foreground-strong);
+}
+
+.number {
+  min-width: 1.5rem;
+  color: var(--muted-foreground);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+/* A link to the section, shown when you point at the heading. */
+.anchor {
+  align-self: center;
+  color: var(--muted-foreground);
+  opacity: 0;
+  transition: opacity 120ms;
+}
+
+.headingLink:hover .anchor,
+.headingLink:focus-visible .anchor {
+  opacity: 1;
+}
+
+.p,
+.list {
+  font-family: var(--serif);
+  font-size: 1.0625rem;
+  line-height: 1.75;
+  color: var(--foreground);
+}
+
+.p {
+  margin: 0 0 1.125rem;
+}
+
+.p a,
+.list a {
+  text-decoration: underline;
+  text-decoration-color: rgb(96 165 250 / 0.4);
+  text-underline-offset: 0.18em;
+}
+
+.p a:hover,
+.list a:hover {
+  text-decoration-color: currentColor;
+}
+
+.list {
+  display: grid;
+  gap: 0.5rem;
+  margin: 0 0 1.25rem;
+  padding: 0;
+  list-style: none;
+}
+
+.list li {
+  position: relative;
+  padding-left: 1.5rem;
+}
+
+/* A short rule instead of a bullet, quieter beside serif text. */
+.list li::before {
+  content: "";
+  position: absolute;
+  top: 0.85em;
+  left: 0.25rem;
+  width: 0.625rem;
+  height: 1.5px;
+  background: var(--link);
+  opacity: 0.7;
+}
+
+.pre {
+  margin: 1.25rem 0;
+  padding: 1rem;
+  overflow-x: auto;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background: var(--card);
+  font-size: 0.8125rem;
+}
+
+/* Where the document ends: the other two, and where to ask. */
+.end {
+  display: grid;
+  gap: 1rem;
+  margin-top: 4rem;
+  padding-top: 2rem;
+  border-top: 1px solid var(--border);
+}
+
+.endTitle {
+  margin: 0;
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: var(--foreground);
+}
+
+.endLinks {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr));
+  gap: 0.75rem;
+}
+
+.endLink {
+  display: grid;
+  gap: 0.25rem;
+  padding: 1rem 1.125rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background: var(--card);
+  color: inherit;
+  transition: border-color 120ms;
+}
+
+.endLink:hover {
+  border-color: #4b5563;
+  color: inherit;
+}
+
+.endName {
+  font-weight: 700;
+  color: var(--foreground-strong);
+}
+
+.endSummary {
+  font-size: 0.8125rem;
+  line-height: 1.5;
+  color: var(--muted-foreground);
+}
+
+.contact {
+  margin: 0.5rem 0 0;
+  font-size: 0.875rem;
+  color: var(--muted-foreground);
+}
+
+/* Too narrow for two columns: the contents go above the document. */
+@media (max-width: 1100px) {
+  .withToc {
+    grid-template-columns: minmax(0, var(--measure));
+  }
+  .toc {
+    position: static;
+    max-height: none;
+  }
+  .toc ol {
+    grid-template-columns: repeat(auto-fill, minmax(13rem, 1fr));
+    border-left: 0;
+  }
+  .toc a {
+    margin-left: 0;
+  }
+}
+
+@media (max-width: 640px) {
+  .p,
+  .list {
+    font-size: 1rem;
+  }
+  .summary {
+    font-size: 1.125rem;
+  }
+}

@@ -1,0 +1,49 @@
+/* SPDX-License-Identifier: GPL-3.0-only
+   Copyright (C) 2026  */
+
+.dot {
+  position: relative;
+  width: 0.5rem;
+  height: 0.5rem;
+  border-radius: 50%;
+  background: var(--muted-foreground);
+  flex: none;
+}
+
+.dot[data-status="running"],
+.dot[data-status="pending"] {
+  background: var(--link);
+}
+
+/* The ring grows from the dot out to 6px past its edge (8px to 20px) and
+   fades. Scaling a copy of the dot instead of animating a box-shadow lets
+   the compositor run it, since it keeps going for as long as a run does. */
+.dot[data-status="running"]::after,
+.dot[data-status="pending"]::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: rgb(96 165 250);
+  opacity: 0.6;
+  animation: ping 1.4s ease-out infinite;
+}
+
+.dot[data-status="done"] {
+  background: var(--success);
+}
+
+.dot[data-status="failed"] {
+  background: var(--destructive);
+}
+
+.dot[data-status="stopped"] {
+  background: var(--warning);
+}
+
+@keyframes ping {
+  to {
+    transform: scale(2.5);
+    opacity: 0;
+  }
+}

@@ -1,0 +1,208 @@
+/* SPDX-License-Identifier: GPL-3.0-only
+   Copyright (C) 2026  */
+
+/* Local charcoal and teal interface theme. */
+:root {
+  --background: #0c1015;
+  --surface: #10161d;
+  --surface-raised: #1b242e;
+  --card: #131a22;
+  --card-foreground: #eff8f7;
+  --foreground: #d6d9dc;
+  --foreground-strong: #f2f8f7;
+  --muted: #202832;
+  --muted-foreground: #98a1ab;
+  --secondary: #1b242e;
+  --accent: #26313b;
+  --border: #28323c;
+  --input: #3a4652;
+  --primary: #38b2ac;
+  --primary-hover: #50cbc2;
+  --primary-foreground: #071817;
+  --link: #5dd1c8;
+  --link-hover: #8be5dd;
+  --ring: #5dd1c8;
+  --success: #22c55e;
+  --warning: #c084fc;
+  --destructive: #f87171;
+  --destructive-solid: #dc2626;
+  --info-bg: #102b30;
+  --info-border: #236b70;
+  --info-text: #9ee9e2;
+  --warning-bg: #2b1b3b;
+  --warning-border: #7545a1;
+  --warning-text: #e9d5ff;
+
+  --radius-sm: 6px;
+  --radius-md: 10px;
+  --radius-lg: 15px;
+
+  --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
+  --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace;
+
+  --header-height: 3.5625rem;
+  /* Past this the layout stops widening and centres, so a 4K screen gets
+     a readable page instead of two strips at its far edges. */
+  --shell-max: 120rem;
+  --sidebar-width: 15.5rem;
+  --aside-width: 19rem;
+
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  color-scheme: dark;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+/* 16px up to about 2048px wide, then growing to 20px by 4K. Almost every
+   size is in rem, so the whole interface scales with it instead of
+   shrinking to a corner of a large monitor at 100% scaling. */
+html {
+  font-size: clamp(16px, 0.25vw + 10.9px, 20px);
+}
+
+html,
+body {
+  margin: 0;
+  min-height: 100%;
+  background:
+    radial-gradient(ellipse at 80% -18%, rgb(56 178 172 / 0.09), transparent 36rem),
+    var(--background);
+  color: var(--foreground);
+  font-family: var(--font-sans);
+  font-size: 1rem;
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+}
+
+h1,
+h2,
+h3 {
+  color: var(--foreground-strong);
+  text-wrap: balance;
+  margin: 0;
+}
+
+p {
+  text-wrap: pretty;
+}
+
+a {
+  color: var(--link);
+  text-decoration: none;
+}
+
+a:hover {
+  color: var(--link-hover);
+}
+
+button,
+input,
+select,
+textarea {
+  font: inherit;
+  color: inherit;
+}
+
+/* Options inherit the select's colours on Windows, so a select tinted for
+   effect (like a link coloured one) would otherwise open a white list
+   with blue text. */
+option {
+  background: var(--card);
+  color: var(--foreground);
+  font-weight: 400;
+}
+
+/* Nothing behind an open modal should scroll. The gutter stays reserved
+   so hiding the scrollbar doesn't shift the page sideways. */
+html {
+  scrollbar-gutter: stable;
+}
+
+html:has(dialog[open]) {
+  overflow: hidden;
+}
+
+:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 2px;
+}
+
+code,
+kbd {
+  font-family: var(--font-mono);
+}
+
+/*
+  Scrollbars: a slim rounded thumb on a clear track, no arrow buttons.
+  Chrome and Edge use the ::-webkit rules. They also understand the
+  standard scrollbar-color, but setting it makes them ignore every
+  ::-webkit rule (and keep the arrows), so the standard properties only
+  go to browsers without ::-webkit-scrollbar, which today means Firefox.
+*/
+::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+}
+
+::-webkit-scrollbar-track,
+::-webkit-scrollbar-corner {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  /* The transparent border insets the thumb so it floats off the edge. */
+  border: 2px solid transparent;
+  border-radius: 999px;
+  background: var(--input) padding-box;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background-color: #6b7280;
+}
+
+::-webkit-scrollbar-thumb:active {
+  background-color: var(--muted-foreground);
+}
+
+::-webkit-scrollbar-button {
+  display: none;
+  width: 0;
+  height: 0;
+}
+
+@supports not selector(::-webkit-scrollbar) {
+  * {
+    scrollbar-width: thin;
+    scrollbar-color: var(--input) transparent;
+  }
+}
+
+/* Squircle corners where the browser can draw them. */
+@supports (corner-shape: squircle) {
+  :root {
+    --radius-sm: 6px;
+    --radius-md: 12px;
+    --radius-lg: 15px;
+  }
+  * {
+    corner-shape: squircle;
+  }
+}
+
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation-duration: 160ms;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 1ms !important;
+    transition-duration: 1ms !important;
+  }
+}

@@ -1,0 +1,132 @@
+/* SPDX-License-Identifier: GPL-3.0-only
+   Copyright (C) 2026  */
+
+.console {
+  overflow: hidden;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  background: var(--card);
+}
+
+.bar {
+  display: flex;
+  align-items: center;
+  gap: 0.625rem;
+  min-height: 2.75rem;
+  padding: 0.375rem 0.5rem 0.375rem 0.875rem;
+  border-bottom: 1px solid var(--border);
+  background: var(--surface);
+  font-size: 0.875rem;
+}
+
+.barIcon {
+  flex: none;
+  color: var(--muted-foreground);
+}
+
+.title {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  font-weight: 600;
+  color: var(--foreground-strong);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.status {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.375rem;
+  font-size: 0.8125rem;
+  color: var(--muted-foreground);
+  font-variant-numeric: tabular-nums;
+}
+
+.status[data-status="done"] {
+  color: var(--success);
+}
+
+.status[data-status="failed"] {
+  color: var(--destructive);
+}
+
+.status[data-status="stopped"] {
+  color: var(--warning);
+}
+
+.elapsed {
+  color: var(--muted-foreground);
+}
+
+.terminal {
+  height: 28rem;
+  padding: 0.625rem 0.25rem 0.625rem 0.875rem;
+}
+
+/*
+  xterm's scrollbar comes from VS Code and sizes itself inline, hence the
+  !important to slim the slider down to match the page scrollbars.
+*/
+.terminal :global(.xterm-scrollable-element > .scrollbar > .slider) {
+  border-radius: 999px;
+}
+
+.terminal :global(.xterm-scrollable-element > .scrollbar.vertical > .slider) {
+  left: 2px !important;
+  width: 6px !important;
+}
+
+.terminal :global(.xterm-scrollable-element > .scrollbar.horizontal > .slider) {
+  top: 2px !important;
+  height: 6px !important;
+}
+
+.terminal :global(.xterm-scrollable-element > .scrollbar > .scra),
+.terminal :global(.xterm-scrollable-element > .shadow) {
+  display: none;
+}
+
+.empty {
+  display: grid;
+  place-content: center;
+  gap: 0.875rem;
+  height: 28rem;
+  padding: 1rem;
+  text-align: center;
+  font-size: 0.875rem;
+  color: var(--muted-foreground);
+}
+
+.empty p {
+  max-width: 46ch;
+  margin: 0 auto;
+}
+
+.hints {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 1rem;
+}
+
+.hints span {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.375rem;
+}
+
+/* The keys themselves are hidden on touch screens, which would leave
+   "runs the form" with nothing in front of it. */
+@media (hover: none) and (pointer: coarse) {
+  .hints {
+    display: none;
+  }
+}
+
+@media (max-width: 760px) {
+  .terminal,
+  .empty {
+    height: 22rem;
+  }
+}

@@ -1,0 +1,31 @@
+{
+  "name": "comick-tools-ui",
+  "private": true,
+  "description": "Local web UI for the comick-tools scripts",
+  "license": "GPL-3.0-only",
+  "author": "",
+  "scripts": {
+    "dev": "node scripts/server.mjs --dev",
+    "build": "next build",
+    "start": "node scripts/serve.mjs",
+    "typecheck": "tsc --noEmit"
+  },
+  "engines": {
+    "node": ">=20.9"
+  },
+  "dependencies": {
+    "@xterm/addon-fit": "0.11.0",
+    "@xterm/xterm": "6.0.0",
+    "lenis": "1.3.27",
+    "lucide-react": "1.70.0",
+    "next": "16.4.5",
+    "react": "19.3.1",
+    "react-dom": "19.3.1"
+  },
+  "devDependencies": {
+    "@types/node": "26.6.6",
+    "@types/react": "19.3.0",
+    "@types/react-dom": "19.3.0",
+    "typescript": "5.9.3"
+  }
+}

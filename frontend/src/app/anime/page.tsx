@@ -1,2 +1,0 @@
-import { CatalogPage } from "../../components/catalog-page";
-export default function Page(){ return <><CatalogPage title="Anime Series" description="Anime series metadata, source IDs and adaptation relationships." endpoint="catalog" filter="anime,movie,ova,ona,special" createType="series"/><CatalogPage title="Anime Episodes" description="Episode records, source runtimes and alternate numbering." endpoint="episodes" createType="episodes"/></>; }

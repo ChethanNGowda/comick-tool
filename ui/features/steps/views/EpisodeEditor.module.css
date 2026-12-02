@@ -1,0 +1,236 @@
+/* SPDX-License-Identifier: GPL-3.0-only
+   Copyright (C) 2026  */
+
+.form {
+  display: grid;
+  gap: 1.5rem;
+}
+
+.hero {
+  position: relative;
+  margin: 0;
+}
+
+.heroImage {
+  width: 100%;
+  border-radius: var(--radius-md);
+  box-shadow: 0 10px 30px rgb(0 0 0 / 0.35);
+}
+
+/* The file name rides on a soft fade at the bottom of the picture, so it
+   stays readable over bright frames without a hard bar. */
+.heroCaption {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  display: flex;
+  align-items: center;
+  gap: 0.375rem;
+  padding: 2rem 0.875rem 0.625rem;
+  border-radius: 0 0 var(--radius-md) var(--radius-md);
+  background: linear-gradient(to top, rgb(3 7 18 / 0.85), transparent);
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+  color: var(--foreground-strong);
+  pointer-events: none;
+}
+
+.noHero {
+  display: flex;
+  align-items: center;
+  gap: 0.625rem;
+  padding: 0.875rem 1rem;
+  border: 1px dashed var(--border);
+  border-radius: var(--radius-md);
+  font-size: 0.8125rem;
+  color: var(--muted-foreground);
+}
+
+.section {
+  display: grid;
+  gap: 0.875rem;
+}
+
+.section + .section {
+  padding-top: 1.25rem;
+  border-top: 1px solid rgb(55 65 81 / 0.6);
+}
+
+.sectionTitle {
+  font-size: 0.6875rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--muted-foreground);
+}
+
+.split {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.875rem 1rem;
+}
+
+.dateRow {
+  display: grid;
+  gap: 0.875rem;
+}
+
+/* A date never needs the full width, and a short box reads as one. */
+.dateRow > :first-child {
+  max-width: 15rem;
+}
+
+.imageField {
+  display: grid;
+  gap: 0.5rem;
+}
+
+.imagePicker {
+  display: inline-flex;
+  width: fit-content;
+  align-items: center;
+  justify-content: center;
+  padding: 0.55rem 0.8rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  color: var(--foreground);
+  font-size: 0.8125rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.imagePicker:hover {
+  background: var(--surface-raised);
+}
+
+.imagePicker input {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  clip-path: inset(50%);
+}
+
+.date {
+  cursor: pointer;
+  font-variant-numeric: tabular-nums;
+}
+
+.date::-webkit-calendar-picker-indicator {
+  cursor: pointer;
+  opacity: 0.7;
+}
+
+.date::-webkit-calendar-picker-indicator:hover {
+  opacity: 1;
+}
+
+.typeField {
+  display: grid;
+  align-content: start;
+  gap: 0.375rem;
+}
+
+.fakeLabel {
+  font-size: 0.8125rem;
+  font-weight: 600;
+  color: var(--foreground);
+}
+
+/* Same height as the inputs beside it, with the options filling it
+   instead of sitting at the top. */
+.typeField [role="radiogroup"] {
+  justify-self: start;
+  height: 2.375rem;
+  align-items: stretch;
+}
+
+.typeField [role="radio"] {
+  height: auto;
+  padding: 0 0.875rem;
+  font-size: 0.8125rem;
+}
+
+.fieldError {
+  margin: 0;
+  font-size: 0.75rem;
+  color: var(--destructive);
+}
+
+.titleRow {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: start;
+  gap: 0.5rem;
+}
+
+/* Lines the bin up with the input rather than the label above it. */
+.remove {
+  margin-top: 1.5rem;
+}
+
+.addTitle {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-self: start;
+  color: var(--link);
+}
+
+.addTitle svg {
+  position: absolute;
+  left: 0.625rem;
+  pointer-events: none;
+}
+
+.addTitle select {
+  width: auto;
+  padding-left: 1.875rem;
+  border-style: dashed;
+  background-color: transparent;
+  color: var(--link);
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.banner {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem 1rem;
+  padding: 0.625rem 0.75rem;
+  border: 1px solid rgb(192 132 252 / 0.4);
+  border-radius: var(--radius-md);
+  background: rgb(192 132 252 / 0.08);
+  font-size: 0.8125rem;
+  color: var(--warning);
+}
+
+.position {
+  margin-right: 0.25rem;
+  font-size: 0.75rem;
+  color: var(--muted-foreground);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.footNote {
+  margin-right: auto;
+  font-size: 0.8125rem;
+  color: var(--muted-foreground);
+}
+
+.error {
+  color: var(--destructive);
+}
+
+@media (max-width: 520px) {
+  .split {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
