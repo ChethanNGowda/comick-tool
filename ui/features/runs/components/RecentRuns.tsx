@@ -7,7 +7,7 @@ import { History } from "lucide-react";
 import { StatusDot } from "@/components/atoms/StatusDot";
 import { clockTime, duration } from "@/lib/format";
 import { cn } from "@/lib/cn";
-import type { RunSummary } from "@/types/runs";
+import type { RunStatus, RunSummary } from "@/types/runs";
 import styles from "./RecentRuns.module.css";
 
 type Props = {
@@ -16,12 +16,22 @@ type Props = {
   onOpen: (id: string) => void;
 };
 
+const statusLabel: Record<RunStatus, string> = {
+  running: "Running",
+  done: "Done",
+  failed: "Failed",
+  stopped: "Stopped",
+};
+
 export function RecentRuns({ runs, activeId, onOpen }: Props) {
   return (
     <section className={styles.panel} aria-labelledby="recent-runs">
-      <h2 id="recent-runs" className={styles.heading}>
-        Recent runs
-      </h2>
+      <div className={styles.header}>
+        <h2 id="recent-runs" className={styles.heading}>
+          Recent runs
+        </h2>
+        {runs.length > 0 && <span className={styles.count}>{Math.min(runs.length, 15)}</span>}
+      </div>
       {runs.length === 0 ? (
         <div className={styles.empty}>
           <History size={18} aria-hidden />
@@ -37,13 +47,18 @@ export function RecentRuns({ runs, activeId, onOpen }: Props) {
                 aria-current={run.id === activeId ? "true" : undefined}
                 onClick={() => onOpen(run.id)}
               >
-                <StatusDot status={run.status} />
-                <span className={styles.name}>{run.title.replace(/^[^:]+:\s*/, "")}</span>
+                <div className={styles.top}>
+                  <StatusDot status={run.status} />
+                  <span className={styles.name}>{run.title.replace(/^[^:]+:\s*/, "")}</span>
+                  <span className={cn(styles.badge, styles[`badge-${run.status}`])}>
+                    {statusLabel[run.status]}
+                  </span>
+                </div>
                 {/* The server and browser can format times in different locales. */}
-                <span className={styles.meta} suppressHydrationWarning>
-                  {clockTime(run.startedAt)}
-                  {run.endedAt && <span>{duration(run.endedAt - run.startedAt)}</span>}
-                </span>
+                <div className={styles.meta} suppressHydrationWarning>
+                  <span>{clockTime(run.startedAt)}</span>
+                  {run.endedAt && <span className={styles.dur}>{duration(run.endedAt - run.startedAt)}</span>}
+                </div>
               </button>
             </li>
           ))}

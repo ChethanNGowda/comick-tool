@@ -325,7 +325,19 @@ def slug_from(text):
 
 def comic_details(api, slug, anime=False):
     path = f"/comic/{quote(slug)}/" + ("?media_type=anime" if anime else "")
-    body = api.request("GET", path) or {}
+    try:
+        body = api.request("GET", path) or {}
+    except ApiError as e:
+        if not e.is_not_found:
+            raise
+        # Some entries (e.g. certain content ratings) 404 on /comic/{slug}/
+        # even though /v1.0/search/ returns their hid and slug.
+        results = api.request("GET", f"/v1.0/search/?q={quote(slug)}&limit=20")
+        if isinstance(results, list):
+            match = next((item for item in results if isinstance(item, dict) and str(item.get("slug") or "").lower() == slug.lower()), None)
+            if match and match.get("hid"):
+                return match
+        raise
     comic = body.get("comic") if isinstance(body, dict) else None
     if not isinstance(comic, dict):
         raise ApiError(0, "the comic lookup didn't include comic details")

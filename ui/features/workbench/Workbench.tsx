@@ -33,7 +33,6 @@ import { Onboarding } from "@/features/settings/Onboarding";
 import { useSettings } from "@/features/settings/useSettings";
 import Link from "next/link";
 import { RestartOverlay } from "@/features/updates/components/RestartOverlay";
-import { UpdateControl } from "@/features/updates/components/UpdateControl";
 import { startUpdate, useVersion, waitForRestart } from "@/features/updates/useVersion";
 import type { RunStatus, RunSummary } from "@/types/runs";
 import type { Tool } from "@/types/tools";
@@ -169,7 +168,7 @@ export function Workbench({ tools, initialToolId, cookieSet, version, initialRun
             wordmark={site.wordmark}
             subtitle={site.tagline}
             search={{ label: "Search tools, files and runs", keys: shortcuts.commandMenu.keys, onOpen: () => setPaletteOpen(true) }}
-            end={<UpdateControl fallbackVersion={version} onUpdate={() => void update()} />}
+            end={null}
           />
         }
         sidebar={

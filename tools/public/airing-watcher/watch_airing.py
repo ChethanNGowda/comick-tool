@@ -172,7 +172,7 @@ def main():
         return 1
 
     try:
-        settings = comick_settings(ROOT / ".env")
+        settings = comick_settings()
     except SettingsError as e:
         err.fail("Settings problem", [("Error", str(e))])
         return 1

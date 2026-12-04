@@ -1,0 +1,68 @@
+{
+  "name": "Duplicate Cleaner",
+  "summary": "Find duplicate chapters or anime episodes on ComicK, compare details side-by-side, and optionally delete duplicates.",
+  "reset": { "files": ["data/duplicates.txt"] },
+  "scripts": [
+    {
+      "id": "clean",
+      "file": "clean_duplicates.py",
+      "title": "Scan (and optionally delete) duplicates",
+      "summary": "Lists duplicate chapters or episodes with hid, title, group, language, and date. Enable 'Delete duplicates' to remove them.",
+      "needsCookie": true,
+      "fields": [
+        {
+          "flag": "--slug",
+          "type": "text",
+          "label": "Comic or Anime",
+          "prefix": "comick.dev/comic/",
+          "slugFrom": ["comic", "anime"],
+          "placeholder": "search by title or paste a ComicK link",
+          "hint": "Search for a manga, manhwa, manhua, or anime, or paste its ComicK link/slug."
+        },
+        {
+          "flag": "--type",
+          "type": "select",
+          "label": "Entry type",
+          "options": ["chapter", "episode"],
+          "hint": "Choose chapter for manga/comics or episode for anime."
+        },
+        {
+          "flag": "--lang",
+          "type": "text",
+          "label": "Language (chapters only, optional)",
+          "placeholder": "e.g. en (leave blank for all languages)",
+          "hint": "Filter chapter scan to one language code, or leave blank for all."
+        },
+        {
+          "flag": "--keep",
+          "type": "select",
+          "label": "Which entry to keep",
+          "options": ["oldest", "newest"],
+          "hint": "Keeps either the oldest or newest upload in each duplicate group (defaults to oldest)."
+        },
+        {
+          "flag": "--delete",
+          "type": "bool",
+          "label": "Delete duplicate chapters/episodes",
+          "hint": "When off, only scans and saves data/duplicates.txt. When on, deletes duplicates after confirmation."
+        },
+        {
+          "flag": "--reason",
+          "type": "text",
+          "label": "Deletion reason (optional)",
+          "placeholder": "Duplicate chapter/episode cleanup",
+          "hint": "Sent to ComicK when deleting duplicates."
+        },
+        {
+          "flag": "--yes",
+          "type": "bool",
+          "label": "Skip delete confirmation",
+          "hint": "Deletes duplicates without prompting in the console."
+        }
+      ]
+    }
+  ],
+  "files": [
+    { "path": "data/duplicates.txt", "label": "Duplicate report", "hint": "Side-by-side list of kept entries and detected duplicates." }
+  ]
+}

@@ -44,8 +44,8 @@
   /* Past this the layout stops widening and centres, so a 4K screen gets
      a readable page instead of two strips at its far edges. */
   --shell-max: 120rem;
-  --sidebar-width: 15.5rem;
-  --aside-width: 19rem;
+  --sidebar-width: 14.5rem;
+  --aside-width: 17.5rem;
 
   --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
   color-scheme: dark;
