@@ -7,13 +7,14 @@ import argparse
 import os
 import sys
 from collections import defaultdict
+from concurrent.futures import ThreadPoolExecutor, as_completed
 from pathlib import Path
 from urllib.parse import quote
 
 ROOT = Path(__file__).resolve().parents[3]
 sys.path.insert(0, str(ROOT / "lib"))
 
-from comick_tools.api import ApiError, comic_details, connect, list_entries, normalize_number, number_key, slug_from  # noqa: E402
+from comick_tools.api import ApiError, comic_details, connect, list_entries, normalize_number, number_key, slug_from, worker_count  # noqa: E402
 from comick_tools.console import clean, err, out, plural  # noqa: E402
 from comick_tools.env import SettingsError, comick_settings  # noqa: E402
 from comick_tools.terms import require_terms  # noqa: E402
@@ -63,7 +64,9 @@ def confirm(question):
     if not sys.stdin.isatty() and os.environ.get("COMICK_TOOLS_FORCE_TTY") != "1":
         err.fail("No terminal for confirmation", [("Fix", "pass --yes to delete without prompting")])
         sys.exit(1)
-    answer = input(f"  {question} [y/N] ").strip().lower()
+    sys.stdout.write(f"\n  {question} [y/N] ")
+    sys.stdout.flush()
+    answer = input().strip().lower()
     return answer in ("y", "yes")
 
 
@@ -141,16 +144,24 @@ def main():
         return 0
 
     allowed, refused = [], []
-    for entry in to_delete:
+
+    def check_perm(entry):
         ehid = entry.get("hid")
         if not ehid:
-            refused.append(entry)
-            continue
+            return entry, False
         try:
             perms = api.request("GET", f"/{kind}/{quote(ehid)}/manage_permissions") or {}
-            (allowed if perms.get("can_delete") is True else refused).append(entry)
+            return entry, perms.get("can_delete") is True
         except ApiError:
-            refused.append(entry)
+            return entry, False
+
+    with ThreadPoolExecutor(max_workers=worker_count(api.per_second, len(to_delete))) as pool:
+        futures = [pool.submit(check_perm, e) for e in to_delete]
+        for count, future in enumerate(as_completed(futures), start=1):
+            entry, ok = future.result()
+            (allowed if ok else refused).append(entry)
+            out.progress(f"Checking permissions {count}/{len(to_delete)}")
+    out.end_progress()
 
     if refused:
         out.warn(f"Your account cannot delete {plural(len(refused), 'duplicate')}; skipping those.")
@@ -164,12 +175,24 @@ def main():
 
     reason = (args.reason or "").strip() or "Duplicate entry cleanup"
     deleted = 0
-    for entry in allowed:
+
+    def delete_one(entry):
         try:
             api.request("DELETE", f"/{kind}/{quote(entry['hid'])}", {"reason": reason})
-            deleted += 1
+            return entry, None
         except ApiError as e:
-            out.warn(f"Failed to delete {entry.get('hid')}: {e.message}")
+            return entry, e
+
+    with ThreadPoolExecutor(max_workers=worker_count(api.per_second, len(allowed))) as pool:
+        futures = [pool.submit(delete_one, e) for e in allowed]
+        for count, future in enumerate(as_completed(futures), start=1):
+            entry, problem = future.result()
+            if problem:
+                out.warn(f"Failed to delete {entry.get('hid')}: {problem.message}")
+            else:
+                deleted += 1
+            out.progress(f"Deleting {count}/{len(allowed)}")
+    out.end_progress()
 
     out.step(f"Deleted {plural(deleted, f'duplicate {kind}')} from {title}")
     return 0
