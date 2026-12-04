@@ -7,7 +7,7 @@ import { ArrowRight } from "lucide-react";
 import { TopBar } from "@/components/organisms/TopBar";
 import { AppShell } from "@/components/templates/AppShell";
 import { site } from "@/config/site";
-import { groups, toolIcon } from "@/config/tools";
+import { groups, sections, toolIcon, toolSection } from "@/config/tools";
 import { AccountCard } from "@/features/account/AccountCard";
 import { AdminLockMark } from "@/features/account/AdminLockMark";
 import { Onboarding } from "@/features/settings/Onboarding";
@@ -78,33 +78,39 @@ export function HomePage({ tools, version, runCount, commitCount, days, changelo
             </div>
           </section>
 
-          <section className={cn(styles.section, styles.reveal)} style={order(2)} aria-labelledby="tools-heading">
-            <h2 id="tools-heading" className={styles.heading}>
-              Tools
-            </h2>
-            <ul className={styles.tools}>
-              {tools.map((tool) => {
-                const Icon = toolIcon(tool.id);
-                const group = groups[tool.group];
-                return (
-                  <li key={tool.id}>
-                    <Link href={`/tools/${tool.id}`} className={styles.tool}>
-                      <span className={cn(styles.toolIcon, styles[`tone-${group.tone}`])} aria-hidden>
-                        <Icon size={20} />
-                      </span>
-                      <span className={styles.toolText}>
-                        <span className={styles.toolName}>{tool.name}</span>
-                        <span className={styles.toolSummary}>{tool.summary}</span>
-                        <span className={cn(styles.audience, styles[`tone-${group.tone}`])}>{group.note}</span>
-                        {tool.group === "admin" && <AdminLockMark />}
-                      </span>
-                      <ArrowRight size={16} aria-hidden className={styles.toolArrow} />
-                    </Link>
-                  </li>
-                );
-              })}
-            </ul>
-          </section>
+          {sections.map((section) => {
+            const list = tools.filter((t) => toolSection(t) === section.id);
+            if (!list.length) return null;
+            return (
+              <section key={section.id} className={cn(styles.section, styles.reveal)} style={order(2)} aria-labelledby={`tools-${section.id}`}>
+                <h2 id={`tools-${section.id}`} className={styles.heading}>
+                  {section.title}
+                </h2>
+                <ul className={styles.tools}>
+                  {list.map((tool) => {
+                    const Icon = toolIcon(tool.id);
+                    const group = groups[tool.group];
+                    return (
+                      <li key={tool.id}>
+                        <Link href={`/tools/${tool.id}`} className={styles.tool}>
+                          <span className={cn(styles.toolIcon, styles[`tone-${group.tone}`])} aria-hidden>
+                            <Icon size={20} />
+                          </span>
+                          <span className={styles.toolText}>
+                            <span className={styles.toolName}>{tool.name}</span>
+                            <span className={styles.toolSummary}>{tool.summary}</span>
+                            <span className={cn(styles.audience, styles[`tone-${group.tone}`])}>{section.note}</span>
+                            {tool.group === "admin" && <AdminLockMark />}
+                          </span>
+                          <ArrowRight size={16} aria-hidden className={styles.toolArrow} />
+                        </Link>
+                      </li>
+                    );
+                  })}
+                </ul>
+              </section>
+            );
+          })}
 
         </div>
 

@@ -8,10 +8,10 @@ import Link from "next/link";
 import { House, Search, Settings, X } from "lucide-react";
 import { NavItem } from "@/components/molecules/NavItem";
 import { Sidebar, SidebarList, SidebarSection } from "@/components/organisms/Sidebar";
-import { groups, toolIcon } from "@/config/tools";
+import { groups, sections, toolIcon, toolSection } from "@/config/tools";
 import { adminLocked, useAccount } from "@/features/account/useAccount";
 import { cn } from "@/lib/cn";
-import type { Tool, ToolGroup } from "@/types/tools";
+import type { Tool } from "@/types/tools";
 import styles from "./ToolNav.module.css";
 
 const legal = [
@@ -27,8 +27,6 @@ type Props = {
   /** The workbench switches tools in place. Left out, the links navigate. */
   onSelectTool?: (toolId: string) => void;
 };
-
-const order: ToolGroup[] = ["public", "admin"];
 
 /** The left sidebar, the same on the homepage and every tool. */
 export function ToolNav({ tools, active, onSelectTool }: Props) {
@@ -83,11 +81,11 @@ export function ToolNav({ tools, active, onSelectTool }: Props) {
       {needle && filteredTools.length === 0 ? (
         <p className={styles.noMatch}>No tools match &ldquo;{filter.trim()}&rdquo;.</p>
       ) : (
-        order.map((group) => {
-          const list = filteredTools.filter((t) => t.group === group);
+        sections.map((section) => {
+          const list = filteredTools.filter((t) => toolSection(t) === section.id);
           if (!list.length) return null;
           return (
-            <SidebarSection key={group} title={groups[group].title} note={groups[group].note}>
+            <SidebarSection key={section.id} title={section.title} note={section.note}>
               {list.map((t) => (
                 <li key={t.id}>
                   <NavItem
