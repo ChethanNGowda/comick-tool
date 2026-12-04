@@ -16,5 +16,4 @@ sys.argv[1:1] = ["--input", str(OUTPUT)]
 # but its UI/console identity must reflect this importer.
 os.environ["COMICK_TOOLS_IMPORTER_ID"] = "imdb-importer"
 os.environ["COMICK_TOOLS_IMPORTER_NOTE"] = ""
-os.environ["COMICK_TOOLS_REQUIRE_LOCAL_PREVIEWS"] = "1"
 runpy.run_path(str(UPLOADER), run_name="__main__")

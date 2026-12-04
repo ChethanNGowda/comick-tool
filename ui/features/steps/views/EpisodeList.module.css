@@ -14,7 +14,7 @@
   padding: 0.875rem 1rem;
   border: 1px solid var(--border);
   border-radius: var(--radius-md);
-  background: linear-gradient(110deg, rgb(56 178 172 / 0.09), rgb(17 24 39 / 0.35));
+  background: var(--info-bg);
 }
 
 .summaryMetric {
@@ -102,7 +102,7 @@
 
 .row {
   min-height: 2.75rem;
-  border-bottom: 1px solid rgb(55 65 81 / 0.6);
+  border-bottom: 1px solid var(--border);
   transition: background-color 120ms;
 }
 
@@ -111,7 +111,7 @@
 }
 
 .row:hover {
-  background: rgb(55 65 81 / 0.25);
+  background: var(--accent);
 }
 
 /* One button over the first three columns, lined up with the header
@@ -168,9 +168,9 @@
 .estimateBadge {
   flex: none;
   padding: 0.1rem 0.35rem;
-  border: 1px solid rgb(192 132 252 / 0.3);
+  border: 1px solid var(--warning-border);
   border-radius: 999px;
-  background: rgb(192 132 252 / 0.09);
+  background: var(--warning-bg);
   color: var(--warning-text);
   font-size: 0.625rem;
   font-weight: 600;
@@ -204,7 +204,7 @@
 }
 
 .open:not(:disabled):hover .thumb {
-  box-shadow: 0 0 0 1px rgb(96 165 250 / 0.5);
+  box-shadow: 0 0 0 1px rgb(98 215 205 / 0.5);
 }
 
 .noThumb {
@@ -246,7 +246,118 @@
 .actions {
   display: flex;
   flex-wrap: wrap;
+  align-items: center;
   gap: 0.5rem;
+}
+
+.mergeBar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.6rem;
+  padding: 0.65rem 0.85rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background: var(--secondary);
+}
+
+.mergeLabel {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  font-size: 0.8125rem;
+  font-weight: 500;
+  color: var(--foreground);
+}
+
+.mergeSelect {
+  height: 2rem;
+  padding: 0 0.55rem;
+  border: 1px solid var(--input);
+  border-radius: var(--radius-sm);
+  background: var(--card);
+  color: var(--foreground);
+  font-size: 0.8125rem;
+}
+
+.mergeCheck {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  font-size: 0.8rem;
+  color: var(--muted-foreground);
+  cursor: pointer;
+}
+
+.filterBar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.6rem;
+}
+
+.filterSearch {
+  position: relative;
+  display: flex;
+  align-items: center;
+  flex: 1 1 13rem;
+  max-width: 20rem;
+}
+
+.filterSearchIcon {
+  position: absolute;
+  left: 0.65rem;
+  color: var(--muted-foreground);
+  pointer-events: none;
+}
+
+.filterSearchInput {
+  width: 100%;
+  height: 2rem;
+  padding: 0 0.7rem 0 1.9rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background: var(--secondary);
+  color: var(--foreground);
+  font-size: 0.8125rem;
+}
+
+.filterSearchInput:focus {
+  outline: none;
+  border-color: var(--ring);
+  box-shadow: 0 0 0 2px rgb(98 215 205 / 0.16);
+}
+
+.filterPills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+}
+
+.filterPill {
+  height: 1.85rem;
+  padding: 0 0.65rem;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: var(--secondary);
+  color: var(--muted-foreground);
+  font-size: 0.75rem;
+  font-weight: 500;
+  cursor: pointer;
+  transition: border-color 120ms, background-color 120ms, color 120ms;
+}
+
+.filterPill:hover {
+  border-color: var(--input);
+  color: var(--foreground);
+}
+
+.filterPillActive,
+.filterPillActive:hover {
+  border-color: rgb(56 184 174 / 0.6);
+  background: rgb(56 184 174 / 0.16);
+  color: var(--link);
 }
 
 @media (max-width: 640px) {

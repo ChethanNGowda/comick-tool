@@ -1,0 +1,60 @@
+{
+  "name": "TVmaze Importer",
+  "summary": "Import TVmaze episode metadata and locally cached preview images, then review and send through the ComicK uploader. TVmaze data is licensed CC BY-SA.",
+  "reset": {
+    "files": ["data/output.txt"],
+    "folders": ["data/images"]
+  },
+  "scripts": [
+    {
+      "id": "format",
+      "file": "format_episodes.py",
+      "title": "Find and format TVmaze episodes",
+      "summary": "Uses TVmaze's regular episode list, which excludes specials. Choose one season or leave the season blank for all regular episodes.",
+      "fields": [
+        {
+          "flag": "--show",
+          "type": "text",
+          "label": "TVmaze show",
+          "placeholder": "Show name, TVmaze ID, or TVmaze show URL",
+          "hint": "Enter the show name or paste a TVmaze show link. Check the selected show in the console before reviewing."
+        },
+        {
+          "flag": "--season",
+          "type": "text",
+          "label": "Season (optional)",
+          "placeholder": "For example, 1; leave blank for all seasons",
+          "hint": "Enter a season number to import only that season. Leave blank to include all regular episodes. Specials are excluded."
+        }
+      ]
+    },
+    {
+      "id": "upload",
+      "file": "upload_episodes.py",
+      "title": "Upload to ComicK",
+      "summary": "Uploads reviewed episode metadata. Locally cached TVmaze images are attached; missing previews remain optional.",
+      "needsCookie": true,
+      "fields": [
+        {
+          "flag": "--slug",
+          "type": "text",
+          "label": "Anime",
+          "prefix": "comick.dev/anime/",
+          "slugFrom": ["anime"],
+          "placeholder": "the matching ComicK anime slug",
+          "hint": "Paste the ComicK anime link or type its slug."
+        },
+        { "flag": "--replace-missing", "type": "bool", "label": "Replace existing episodes missing info or previews", "hint": "Deletes and re-uploads already-added episodes that have missing/mismatched fields or need preview images (requires delete permission)." },
+        { "flag": "--yes", "type": "bool", "label": "Skip upload confirmation", "hint": "Use only after checking the episode preview and destination." }
+      ]
+    }
+  ],
+  "files": [
+    { "path": "data/output.txt", "label": "Formatted episodes", "hint": "Review episode numbering, titles, runtimes, dates, descriptions and preview images." }
+  ],
+  "steps": [
+    { "id": "format", "title": "Find a show and load its episodes", "script": "format", "produces": "review" },
+    { "id": "review", "title": "Review episodes before upload", "file": "data/output.txt", "view": "episode-list" },
+    { "id": "upload", "title": "Confirm and upload to ComicK", "script": "upload", "needs": "review" }
+  ]
+}

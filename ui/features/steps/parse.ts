@@ -20,11 +20,9 @@ export type InputParse =
 export type ImdbInputSummary = {
   seriesId: string;
   series: string;
-  seriesImage: string | null;
   seriesRuntimeEstimate: string | null;
   seasons: string[];
   count: number;
-  previewCount: number;
   estimatedRuntimeCount: number;
   first: string;
   last: string;
@@ -73,8 +71,6 @@ export function parseImdbInput(text: string): ImdbInputParse {
 
   const seriesId = plainText(entity?.id) || plainText(object(entity?.meta)?.canonicalId);
   const series = plainText(entity?.titleText) || plainText(entity?.originalTitleText);
-  const primaryImage = object(entity?.primaryImage);
-  const seriesImage = typeof primaryImage?.url === "string" && primaryImage.url.startsWith("https://m.media-amazon.com/") ? primaryImage.url : null;
   const seriesRuntime = object(entity?.runtime)?.seconds;
   const seriesRuntimeSeconds = typeof seriesRuntime === "number" && Number.isFinite(seriesRuntime) && seriesRuntime > 0 ? seriesRuntime : null;
   const seriesRuntimeEstimate = seriesRuntimeSeconds === null
@@ -96,10 +92,12 @@ export function parseImdbInput(text: string): ImdbInputParse {
     }
 
     const date = object(item.releaseDate);
-    const image = object(item.image);
     const runtime = object(item.runtime);
     const runtimeSeconds = typeof item.runtime === "number" ? item.runtime : runtime?.seconds;
-    const imageUrl = typeof image?.url === "string" && image.url.startsWith("https://m.media-amazon.com/") ? image.url : "";
+    const rawImageUrl = plainText(object(item.image)?.url);
+    const imageUrl = /^https:\/\/(?:m\.media-amazon\.com|images-na\.ssl-images-amazon\.com)\//i.test(rawImageUrl)
+      ? rawImageUrl
+      : null;
     safeItems.push({
       id,
       type: plainText(item.type) || "tvEpisode",
@@ -122,7 +120,6 @@ export function parseImdbInput(text: string): ImdbInputParse {
         entityMetadata: {
           id: seriesId,
           titleText: { text: series },
-          primaryImage: seriesImage ? { url: seriesImage } : null,
           runtime: seriesRuntimeSeconds === null ? null : { seconds: seriesRuntimeSeconds },
         },
         section: { episodes: { items: safeItems } },
@@ -135,11 +132,9 @@ export function parseImdbInput(text: string): ImdbInputParse {
     summary: {
       seriesId,
       series,
-      seriesImage,
       seriesRuntimeEstimate,
       seasons,
       count: safeItems.length,
-      previewCount: safeItems.filter((item) => !!object(item.image)?.url).length,
       estimatedRuntimeCount: seriesRuntimeSeconds === null ? 0 : safeItems.filter((item) => !item.runtime).length,
       first: plainText(safeItems[0].episode),
       last: plainText(safeItems[safeItems.length - 1].episode),
@@ -429,7 +424,6 @@ function realDate(text: string) {
 export type EpisodeProblems = Partial<Record<"number" | "type" | "titles" | "duration" | "aired" | "description" | "source", string>> & {
   /** Per title row, by position. */
   title?: Record<number, string>;
-  preview?: string;
 };
 
 /**
@@ -437,7 +431,7 @@ export type EpisodeProblems = Partial<Record<"number" | "type" | "titles" | "dur
  * something the uploader will take. `otherNumbers` are the rest of the
  * file's episodes, for catching a duplicate.
  */
-export function checkEpisode(d: EpisodeDetails, otherNumbers: string[], requireLocalPreview = false): EpisodeProblems {
+export function checkEpisode(d: EpisodeDetails, otherNumbers: string[]): EpisodeProblems {
   const problems: EpisodeProblems = {};
   const number = flat(d.number);
   if (!NUMBER.test(number)) problems.number = "0 to 9999, with at most one decimal, like 12 or 12.5";
@@ -472,12 +466,6 @@ export function checkEpisode(d: EpisodeDetails, otherNumbers: string[], requireL
 
   const source = flat(d.source);
   if (source && !/^https?:\/\/\S+$/i.test(source)) problems.source = "A full link starting with http:// or https://";
-
-  if (requireLocalPreview) {
-    const preview = flat(d.preview);
-    if (!preview || /^https?:\/\//i.test(preview)) problems.preview = "Choose an authorized local image for every episode";
-    else if (!/^images\/(?:episode-[1-9]\d*|episodes\/tt\d+)\.(?:png|jpe?g|webp|gif|avif)$/i.test(preview)) problems.preview = "Use the uploaded episode image";
-  }
 
   return problems;
 }

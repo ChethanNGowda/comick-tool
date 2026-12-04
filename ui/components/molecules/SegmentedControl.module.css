@@ -8,15 +8,15 @@
   width: fit-content;
   max-width: 100%;
   overflow-x: auto;
-  gap: 2px;
-  padding: var(--pad);
+  gap: 0.25rem;
+  padding: 0.25rem;
   border: 1px solid var(--border);
   border-radius: var(--radius-md);
-  background: rgb(55 65 81 / 0.6);
+  background: var(--surface);
 }
 
 .segment {
-  height: 2rem;
+  min-height: 2.125rem;
   padding: 0 0.875rem;
   border: 0;
   /* Inner radius = outer radius minus the padding between them. */
@@ -38,4 +38,5 @@
 .active {
   background: var(--card);
   color: var(--foreground-strong);
+  box-shadow: 0 1px 3px rgb(0 0 0 / 0.22);
 }

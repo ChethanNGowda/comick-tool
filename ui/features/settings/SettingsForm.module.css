@@ -12,7 +12,7 @@
   padding: 1.125rem;
   border: 1px solid var(--border);
   border-radius: var(--radius-lg);
-  background: linear-gradient(145deg, rgb(22 31 40 / 0.88), rgb(16 22 29 / 0.82));
+  background: var(--card);
 }
 
 .group + .group {
@@ -42,15 +42,15 @@
   padding: 0.125rem 0.5rem;
   border-radius: 999px;
   corner-shape: round;
-  background: rgb(192 132 252 / 0.12);
+  background: var(--warning-bg);
   color: var(--warning);
   font-size: 0.75rem;
   font-weight: 600;
 }
 
 .status[data-ok="true"] {
-  background: rgb(16 185 129 / 0.12);
-  color: #6ee7b7;
+  background: rgb(34 197 94 / 0.12);
+  color: #86efac;
 }
 
 .help {
@@ -99,7 +99,7 @@
   padding: 1rem 1.125rem;
   border: 1px solid var(--border);
   border-radius: var(--radius-lg);
-  background: rgb(16 22 29 / 0.65);
+  background: var(--surface);
 }
 
 .advanced summary {
@@ -132,7 +132,7 @@
 .saved {
   margin-right: auto;
   font-size: 0.8125rem;
-  color: #6ee7b7;
+  color: #86efac;
 }
 
 .warning {

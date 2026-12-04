@@ -7,6 +7,7 @@
 // gate.mjs first. That matters most in dev, where Next answers its own
 // endpoints before proxy.ts ever runs.
 
+import { spawn } from "node:child_process";
 import http from "node:http";
 import os from "node:os";
 import path from "node:path";
@@ -73,6 +74,15 @@ server.on("request", () => {
 
 server.listen(port, network ? undefined : "localhost", () => {
   console.log(`  Ready on http://localhost:${port}${dev ? " (dev)" : ""}`);
+  if (process.platform === "win32" && process.env.COMICK_TOOLS_OPEN_BROWSER === "1") {
+    const browser = spawn("cmd.exe", ["/c", "start", "", `http://localhost:${port}`], {
+      detached: true,
+      stdio: "ignore",
+      windowsHide: true,
+    });
+    browser.on("error", (error) => console.error(`Could not open browser automatically: ${error.message}`));
+    browser.unref();
+  }
   if (network) {
     for (const list of Object.values(os.networkInterfaces())) {
       for (const entry of list ?? []) {

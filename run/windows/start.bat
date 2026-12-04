@@ -23,7 +23,8 @@ if not exist "node_modules\" (
   echo.
 )
 
-rem npm start prints the address once the server is up.
+rem Open the local UI in the default browser once the server is ready.
+set "COMICK_TOOLS_OPEN_BROWSER=1"
 call npm start || goto :failed
 exit /b 0
 

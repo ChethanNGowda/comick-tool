@@ -24,8 +24,8 @@
   top: var(--header-height);
   height: calc(100vh - var(--header-height));
   overflow-y: auto;
-  border-right: 1px solid rgb(91 105 118 / 0.2);
-  background: linear-gradient(180deg, rgb(16 22 29 / 0.35), transparent 25rem);
+  border-right: 1px solid var(--border);
+  background: linear-gradient(180deg, rgb(16 23 30 / 0.78), rgb(16 23 30 / 0.14) 34rem, transparent);
 }
 
 /* Only phones get the Menu button, everything wider shows the sidebar. */
@@ -39,7 +39,7 @@
 
 .main {
   min-width: 0;
-  padding: clamp(1.25rem, 2vw, 2.25rem) clamp(1rem, 2.4vw, 2.5rem) 3.5rem;
+  padding: clamp(1.5rem, 2.4vw, 2.75rem) clamp(1.25rem, 2.8vw, 3rem) 4rem;
   animation: content-in 320ms var(--ease-out) both;
 }
 
@@ -114,7 +114,7 @@
     border-top: 1px solid var(--border);
   }
   .main {
-    padding: 1.25rem 1rem 2rem;
+    padding: 1.5rem 1rem 2.5rem;
   }
   .aside {
     grid-column: 1;

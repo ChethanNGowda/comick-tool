@@ -131,8 +131,8 @@ class Comick:
     spaces out request starts, and COMICK_REQUESTS_PER_MINUTE keeps a
     rolling minute under the API's per IP limit. On top of that the server
     sends x-ratelimit-remaining and -reset, and once remaining hits zero
-    every thread waits for the reset. A 429 gets one retry after
-    Retry-After (or the reset window if that's missing).
+    every thread waits for the reset. A 429 gets one retry; safe GETs also
+    retry transient server and connection failures with bounded backoff.
     """
 
     def __init__(self, base, token, per_second, per_minute, user_agent=USER_AGENT, on_wait=None):
@@ -208,9 +208,19 @@ class Comick:
             raise ApiError(0, f"can't reach {self.base} ({reason})")
 
     def request(self, method, path, body=None):
-        for attempt in (1, 2):
+        method = method.upper()
+        for attempt in range(1, 4):
             self._wait_turn()
-            status, headers, raw = self._send(method, path, body)
+            try:
+                status, headers, raw = self._send(method, path, body)
+            except ApiError as error:
+                if method != "GET" or error.status != 0 or attempt == 3:
+                    raise
+                wait = 2 ** (attempt - 1)
+                self._block_for(wait)
+                if self.on_wait:
+                    self.on_wait(wait)
+                continue
             reset = self._read_limits(headers)
 
             # Cloudflare answers some requests with an HTML challenge page
@@ -229,6 +239,14 @@ class Comick:
                 wait = retry_after(headers)
                 if wait is None:
                     wait = reset if reset is not None else 10
+                self._block_for(wait)
+                if self.on_wait:
+                    self.on_wait(wait)
+                continue
+            if method == "GET" and status in (408, 500, 502, 503, 504) and attempt < 3:
+                wait = retry_after(headers)
+                if wait is None:
+                    wait = 2 ** (attempt - 1)
                 self._block_for(wait)
                 if self.on_wait:
                     self.on_wait(wait)
@@ -305,10 +323,20 @@ def slug_from(text):
     return text.strip("/")
 
 
-def comic_hid(api, slug, anime=False):
+def comic_details(api, slug, anime=False):
     path = f"/comic/{quote(slug)}/" + ("?media_type=anime" if anime else "")
     body = api.request("GET", path) or {}
-    hid = (body.get("comic") or {}).get("hid") if isinstance(body, dict) else None
+    comic = body.get("comic") if isinstance(body, dict) else None
+    if not isinstance(comic, dict):
+        raise ApiError(0, "the comic lookup didn't include comic details")
+    if not comic.get("hid"):
+        raise ApiError(0, "the comic lookup didn't include a hid")
+    return comic
+
+
+def comic_hid(api, slug, anime=False):
+    comic = comic_details(api, slug, anime)
+    hid = comic.get("hid")
     if not hid:
         raise ApiError(0, "the comic lookup didn't include a hid")
     return hid

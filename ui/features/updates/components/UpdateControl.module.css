@@ -5,12 +5,14 @@
   display: flex;
   align-items: center;
   gap: 0.5rem;
+  min-width: 0;
 }
 
 .version {
   display: inline-flex;
   align-items: center;
   gap: 0.5rem;
+  min-width: 0;
   font-size: 0.8125rem;
   font-weight: 600;
   color: var(--foreground);
@@ -18,8 +20,12 @@
 }
 
 .status {
+  max-width: 12rem;
+  overflow: hidden;
   font-weight: 400;
   color: var(--muted-foreground);
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .spinning svg {
@@ -32,7 +38,7 @@
   }
 }
 
-@media (max-width: 960px) {
+@media (max-width: 1100px) {
   .status {
     display: none;
   }

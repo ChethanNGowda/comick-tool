@@ -35,7 +35,7 @@
   margin: 0;
   padding: 0.875rem 1rem;
   border-radius: var(--radius-md);
-  background: rgb(55 65 81 / 0.3);
+  background: var(--surface);
   font-size: 0.8125rem;
   line-height: 1.6;
   color: var(--muted-foreground);

@@ -44,13 +44,13 @@
 }
 
 .slot:hover .hit {
-  fill: rgb(55 65 81 / 0.35);
+  fill: var(--accent);
 }
 
 /* Bars grow up from the baseline, left to right. Scaling a transform keeps
    it on the compositor, so it costs next to nothing on slow hardware. */
 .bar {
-  fill: #3b82f6;
+  fill: var(--primary);
   pointer-events: none;
   transform-box: fill-box;
   transform-origin: bottom;
@@ -71,7 +71,7 @@
 }
 
 .slot:hover .bar {
-  fill: #38b2ac;
+  fill: var(--primary-hover);
 }
 
 .empty {

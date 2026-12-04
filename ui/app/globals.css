@@ -3,44 +3,44 @@
 
 /* Local charcoal and teal interface theme. */
 :root {
-  --background: #0c1015;
-  --surface: #10161d;
-  --surface-raised: #1b242e;
-  --card: #131a22;
-  --card-foreground: #eff8f7;
-  --foreground: #d6d9dc;
-  --foreground-strong: #f2f8f7;
-  --muted: #202832;
-  --muted-foreground: #98a1ab;
-  --secondary: #1b242e;
-  --accent: #26313b;
-  --border: #28323c;
-  --input: #3a4652;
-  --primary: #38b2ac;
-  --primary-hover: #50cbc2;
-  --primary-foreground: #071817;
-  --link: #5dd1c8;
-  --link-hover: #8be5dd;
-  --ring: #5dd1c8;
+  --background: #0b1015;
+  --surface: #10171e;
+  --surface-raised: #19232d;
+  --card: #121a22;
+  --card-foreground: #f2f7f8;
+  --foreground: #d4dce2;
+  --foreground-strong: #f5f8fa;
+  --muted: #1b252e;
+  --muted-foreground: #9aa8b3;
+  --secondary: #151e27;
+  --accent: #202c36;
+  --border: #2a3742;
+  --input: #3b4a57;
+  --primary: #38b8ae;
+  --primary-hover: #4bc9bf;
+  --primary-foreground: #06201d;
+  --link: #62d7cd;
+  --link-hover: #91e8e0;
+  --ring: #62d7cd;
   --success: #22c55e;
-  --warning: #c084fc;
+  --warning: #f0b84b;
   --destructive: #f87171;
   --destructive-solid: #dc2626;
   --info-bg: #102b30;
-  --info-border: #236b70;
-  --info-text: #9ee9e2;
-  --warning-bg: #2b1b3b;
-  --warning-border: #7545a1;
-  --warning-text: #e9d5ff;
+  --info-border: #286c70;
+  --info-text: #a4e7e1;
+  --warning-bg: #2b2414;
+  --warning-border: #75571e;
+  --warning-text: #f5d98e;
 
-  --radius-sm: 6px;
-  --radius-md: 10px;
-  --radius-lg: 15px;
+  --radius-sm: 7px;
+  --radius-md: 11px;
+  --radius-lg: 16px;
 
   --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
   --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace;
 
-  --header-height: 3.5625rem;
+  --header-height: 3.75rem;
   /* Past this the layout stops widening and centres, so a 4K screen gets
      a readable page instead of two strips at its far edges. */
   --shell-max: 120rem;
@@ -69,13 +69,38 @@ body {
   margin: 0;
   min-height: 100%;
   background:
-    radial-gradient(ellipse at 80% -18%, rgb(56 178 172 / 0.09), transparent 36rem),
+    radial-gradient(ellipse at 80% -18%, rgb(56 184 174 / 0.07), transparent 38rem),
     var(--background);
   color: var(--foreground);
   font-family: var(--font-sans);
   font-size: 1rem;
   line-height: 1.5;
   -webkit-font-smoothing: antialiased;
+  scrollbar-color: var(--border) transparent;
+  scrollbar-width: thin;
+}
+
+::selection {
+  background: rgb(56 184 174 / 0.28);
+  color: var(--foreground-strong);
+}
+
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background: var(--border);
+  border-radius: 999px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: var(--input);
 }
 
 h1,
@@ -129,6 +154,11 @@ html:has(dialog[open]) {
 :focus-visible {
   outline: 2px solid var(--ring);
   outline-offset: 2px;
+}
+
+::selection {
+  background: rgb(56 184 174 / 0.32);
+  color: var(--foreground-strong);
 }
 
 code,

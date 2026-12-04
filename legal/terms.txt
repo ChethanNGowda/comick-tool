@@ -22,7 +22,7 @@ licence applies.
 2. What the Tools are
 
 The Tools run on your own computer. They read files you give them, such as
-an episode list copied from Crunchyroll, and talk to ComicK on your behalf
+an episode list copied from Crunchyroll or TVmaze data, and talk to ComicK on your behalf
 using the session cookie of your ComicK account. They can upload episodes,
 read your account details and, for accounts with the right role, delete
 chapters and episodes.
@@ -68,7 +68,7 @@ allow. You must not, and must not help anyone else to:
 
 5. Your content
 
-What you give the Tools, such as a Crunchyroll response, episode details,
+What you give the Tools, such as a Crunchyroll response, a TVmaze show query, episode details,
 moderator notes and deletion reasons, is your "Input". What the Tools
 produce from it, such as formatted episodes and the requests they send to
 ComicK, is "Output". Together they are your "Content".
@@ -76,8 +76,10 @@ ComicK, is "Output". Together they are your "Content".
 You are responsible for your Content. You confirm that you have every right
 needed to use your Inputs and to send your Outputs to ComicK, and that doing
 so follows these Terms, ComicK's rules and the law. Material that comes from
-other sites, such as episode titles, descriptions and preview images from
-Crunchyroll, belongs to its owners and is subject to their terms.
+other sites, such as episode titles, descriptions and preview images,
+belongs to its owners and is subject to their terms. TVmaze API data is
+licensed under CC BY-SA; follow its attribution and ShareAlike requirements
+when you use or share that data.
 
 Your Content stays on your computer, apart from what the Tools send to
 ComicK when you run them. Our Privacy Policy explains this in full.
@@ -95,8 +97,8 @@ you answer it.
 
 7. Outputs can be wrong
 
-The Tools work from the data you give them and from what ComicK and
-Crunchyroll return. Their Outputs, such as episode numbers, types, titles,
+The Tools work from the data you give them and from what ComicK, Crunchyroll
+and TVmaze return. Their Outputs, such as episode numbers, types, titles,
 dates and durations, can be wrong or incomplete. Check them before you
 upload, and correct anything that is wrong. Outputs are not advice of any
 kind.
@@ -104,7 +106,7 @@ kind.
 8. Third-party services and software
 
 The Tools connect to services we do not control, such as ComicK,
-Crunchyroll's image servers, Gravatar and GitHub. Using them is at your own
+Crunchyroll's image servers, TVmaze, Gravatar and GitHub. Using them is at your own
 risk and under their own terms and policies, and we are not responsible for
 their availability, accuracy or anything that results from using them.
 

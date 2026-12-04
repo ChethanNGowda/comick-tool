@@ -4,7 +4,7 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-import { FileText, ImageOff, Pencil } from "lucide-react";
+import { FileText, GitMerge, ImageOff, Pencil, Search } from "lucide-react";
 import { Button } from "@/components/atoms/Button";
 import { Skeleton } from "@/components/atoms/Skeleton";
 import { Thumbnail } from "@/components/atoms/Thumbnail";
@@ -31,11 +31,19 @@ function names(rows: EpisodeRow[]) {
   return rows.length > 4 ? `${shown.join(", ")} and ${rows.length - 4} more` : shown.join(" and ");
 }
 
+function imageStatusLabel(row: EpisodeRow, verifiedStatus?: string) {
+  const status = (verifiedStatus || row.imageStatus || "").toLowerCase();
+  if (status === "invalid" || status.startsWith("invalid:")) return "Invalid image";
+  if (status === "failed" || status.startsWith("failed:")) return "Download failed";
+  if (status === "missing" || status.startsWith("missing ")) return "Missing image";
+  if (status === "downloaded") return "Downloaded";
+  if (status === "local upload") return "Local upload";
+  if (!row.imageSourceUrl && !row.preview?.startsWith("images/")) return "Missing image";
+  return "Remote preview";
+}
+
 function previewFor(toolId: string, filePath: string, preview: string | null | undefined, version?: number | null) {
   const value = preview?.trim();
-  // IMDb URLs are taken from the user-supplied response and restricted to
-  // its image CDN. Other tools continue to show only local preview files.
-  if (toolId === "public/imdb-importer" && value && /^https:\/\/(?:m\.media-amazon\.com|images-na\.ssl-images-amazon\.com)\//i.test(value)) return value;
   return previewSrc(toolId, filePath, value, version);
 }
 
@@ -51,16 +59,28 @@ export function EpisodeList({ toolId, file, refreshKey, held, onStatus }: ViewPr
   const [raw, setRaw] = useState(false);
   const [rawDirty, setRawDirty] = useState(false);
   const [open, setOpen] = useState<number | null>(null);
+  const [mergeSources, setMergeSources] = useState<Array<{ id: string; label: string; count: number }>>([]);
+  const [mergeSource, setMergeSource] = useState("");
+  const [preferSourceTitles, setPreferSourceTitles] = useState(false);
+  const [merging, setMerging] = useState(false);
+  const [epQuery, setEpQuery] = useState("");
+  const [epFilter, setEpFilter] = useState<"all" | "no-preview" | "estimated" | "special">("all");
   const toast = useToast();
-  const [imdbImagesEnabled, setImdbImagesEnabled] = useState(false);
-  const [imageBusy, setImageBusy] = useState<string | null>(null);
-  const [bulkProgress, setBulkProgress] = useState<{ done: number; total: number } | null>(null);
+  const showImageStatus = toolId === "public/tvmaze-importer";
 
   useEffect(() => {
-    if (toolId !== "public/imdb-importer") return;
-    void fetch("/api/images?mode=imdb-image-status").then((r) => r.ok ? r.json() : null)
-      .then((result) => setImdbImagesEnabled(result?.enabled === true)).catch(() => setImdbImagesEnabled(false));
-  }, [toolId]);
+    let active = true;
+    void fetch(`/api/episodes/merge?tool=${encodeURIComponent(toolId)}`)
+      .then((res) => (res.ok ? res.json() : null))
+      .then((body: { sources?: Array<{ id: string; label: string; count: number }> } | null) => {
+        if (!active) return;
+        const list = body?.sources ?? [];
+        setMergeSources(list);
+        setMergeSource((prev) => (list.some((s) => s.id === prev) ? prev : list[0]?.id ?? ""));
+      })
+      .catch(() => {});
+    return () => { active = false; };
+  }, [toolId, refreshKey, data?.modifiedAt]);
 
   // Thumbnails only when the formatter actually downloaded previews. A
   // missing image stays out of the list instead of creating empty boxes.
@@ -74,10 +94,20 @@ export function EpisodeList({ toolId, file, refreshKey, held, onStatus }: ViewPr
   const counts = EPISODE_TYPES.map((type) => ({ type, n: rows.filter((r) => r.type === type).length }));
   const bad = rows.find((r) => !isEpisodeType(r.type));
   const edited = rows.filter((r) => r.type !== "main");
-  const estimatedRuntimeCount = rows.filter((row) => row.runtimeSource?.toLowerCase().includes("estimate")).length;
-  const requireLocalPreviews = toolId === "public/imdb-importer";
-  const localPreviewCount = rows.filter((row) => /^images\/(?:episode-[1-9]\d*|episodes\/tt\d+)\.(?:png|jpe?g|webp|gif|avif)$/i.test(row.preview ?? "")).length;
-  const missingLocalPreviews = rows.length - localPreviewCount;
+  const localPreviewCount = rows.filter((row) => row.preview?.startsWith("images/") && row.imageStatus === "downloaded").length;
+  const missingPreviewCount = rows.filter((_, idx) => !thumbs[idx]).length;
+  const estimatedCount = rows.filter((row) => row.runtimeSource?.toLowerCase().includes("estimate")).length;
+  const specialCount = rows.filter((row) => row.type !== "main").length;
+  const visibleRows = useMemo(() => {
+    const q = epQuery.trim().toLowerCase();
+    return rows.filter((row) => {
+      if (q && !row.number.toLowerCase().includes(q) && !row.title.toLowerCase().includes(q)) return false;
+      if (epFilter === "no-preview") return !thumbs[row.index];
+      if (epFilter === "estimated") return Boolean(row.runtimeSource?.toLowerCase().includes("estimate"));
+      if (epFilter === "special") return row.type !== "main";
+      return true;
+    });
+  }, [rows, epQuery, epFilter, thumbs]);
 
   useEffect(() => {
     let status: StepStatus;
@@ -87,7 +117,6 @@ export function EpisodeList({ toolId, file, refreshKey, held, onStatus }: ViewPr
     else if (!data?.exists) status = { state: "blocked", text: "Not generated yet", ready: false };
     else if (rows.length === 0) status = { state: "error", text: "No episodes found in the file", ready: false };
     else if (bad) status = { state: "error", text: `Episode ${bad.number} has the type "${bad.type}"`, ready: false };
-    else if (requireLocalPreviews && missingLocalPreviews) status = { state: "error", text: `Add local images in Review (${missingLocalPreviews} episode image${missingLocalPreviews === 1 ? "" : "s"} still required)`, ready: false };
     else {
       const summary = counts.filter((c) => c.n > 0).map((c) => `${c.n} ${c.type}`);
       status = {
@@ -103,7 +132,7 @@ export function EpisodeList({ toolId, file, refreshKey, held, onStatus }: ViewPr
     }
     onStatus({ ...status, modifiedAt: data?.modifiedAt ?? null });
     // counts and edited derive from rows, which already triggers this.
-  }, [loading, data?.exists, data?.modifiedAt, rows, bad, onStatus, requireLocalPreviews, missingLocalPreviews]);
+  }, [loading, data?.exists, data?.modifiedAt, rows, bad, onStatus]);
 
   async function saveEpisode(next: string, number: string) {
     const previous = await save(next);
@@ -129,7 +158,13 @@ export function EpisodeList({ toolId, file, refreshKey, held, onStatus }: ViewPr
   }
 
   async function uploadEpisodeImage(fileToUpload: File, index: number) {
-    const extension = ({ "image/png": ".png", "image/jpeg": ".jpg", "image/webp": ".webp", "image/gif": ".gif", "image/avif": ".avif" } as Record<string, string>)[fileToUpload.type];
+    const extension = ({
+      "image/png": ".png",
+      "image/jpeg": ".jpg",
+      "image/webp": ".webp",
+      "image/gif": ".gif",
+      "image/avif": ".avif",
+    } as Record<string, string>)[fileToUpload.type];
     if (!extension) throw new Error("Choose a PNG, JPEG, WebP, GIF or AVIF image.");
     const rel = `data/images/episode-${index + 1}${extension}`;
     const send = async (replace: boolean) => {
@@ -143,42 +178,51 @@ export function EpisodeList({ toolId, file, refreshKey, held, onStatus }: ViewPr
       return { response, result };
     };
     let { response, result } = await send(false);
-    if (response.status === 409 && window.confirm("Replace this episode's saved image?")) ({ response, result } = await send(true));
+    if (response.status === 409 && window.confirm("Replace this episode's saved image?")) {
+      ({ response, result } = await send(true));
+    }
     if (!response.ok) throw new Error(result.error || "Couldn't save this image.");
     return rel.replace(/^data\//, "");
   }
 
-  async function downloadEpisodeImage(row: EpisodeRow) {
-    if (!row.imdbId) throw new Error("This episode is missing a valid IMDb ID. Re-import the episode data first.");
-    setImageBusy(row.imdbId);
+  async function mergeFromSource() {
+    if (!mergeSource || merging || rawDirty) return;
+    setMerging(true);
     try {
-      const response = await fetch("/api/images", {
-        method: "POST", headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ action: "download-imdb", episodeId: row.imdbId }),
+      const response = await fetch("/api/episodes/merge", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ targetTool: toolId, sourceTool: mergeSource, preferSourceTitles }),
       });
-      const result = await response.json().catch(() => ({}));
-      if (!response.ok) throw new Error(result.error || "Image download failed.");
+      const result = (await response.json().catch(() => ({}))) as {
+        error?: string;
+        updated?: number;
+        filledTitles?: number;
+        filledDescriptions?: number;
+        filledAired?: number;
+        filledDuration?: number;
+        copiedImages?: number;
+      };
+      if (!response.ok) throw new Error(result.error || "Merge failed");
       await revalidate();
-      return String(result.path);
+      const parts = [
+        result.filledTitles ? `${result.filledTitles} title(s)` : "",
+        result.filledDescriptions ? `${result.filledDescriptions} description(s)` : "",
+        result.filledAired ? `${result.filledAired} air date(s)` : "",
+        result.filledDuration ? `${result.filledDuration} runtime(s)` : "",
+        result.copiedImages ? `${result.copiedImages} image(s)` : "",
+      ].filter(Boolean);
+      toast({
+        tone: "success",
+        message: result.updated
+          ? `Merged ${plural(result.updated, "episode")}${parts.length ? `: ${parts.join(", ")}` : ""}`
+          : "No missing fields or previews needed from that source.",
+      });
+    } catch (e) {
+      toast({ tone: "error", message: (e as Error).message || "Could not merge episodes" });
     } finally {
-      setImageBusy(null);
+      setMerging(false);
     }
-  }
-
-  async function downloadAllImages() {
-    const candidates = rows.filter((row) => row.imdbId && row.imageSourceUrl && !/^images\//.test(row.preview ?? ""));
-    if (!candidates.length) return;
-    if (!window.confirm(`Download and validate IMDb preview images for ${candidates.length} episode(s)? This requires image-download permission under your applicable IMDb license.`)) return;
-    setBulkProgress({ done: 0, total: candidates.length });
-    let failed = 0;
-    for (const [index, row] of candidates.entries()) {
-      try { await downloadEpisodeImage(row); }
-      catch (error) { failed++; toast({ tone: "error", message: `Episode ${row.number}: ${(error as Error).message}` }); }
-      setBulkProgress({ done: index + 1, total: candidates.length });
-    }
-    setImageBusy(null);
-    setBulkProgress(null);
-    toast({ tone: failed ? "error" : "success", message: failed ? `Downloaded images with ${failed} failure(s). Retry failed episodes individually.` : `Downloaded ${candidates.length} episode images.` });
   }
 
   if (loading) {
@@ -208,20 +252,46 @@ export function EpisodeList({ toolId, file, refreshKey, held, onStatus }: ViewPr
             <span>{plural(rows.length, "episode")} ready to review</span>
           </div>
           <div className={styles.summaryMetric}>
-            <strong>{requireLocalPreviews ? `${localPreviewCount} / ${rows.length}` : `${previewCount} / ${rows.length}`}</strong>
-            <span>{requireLocalPreviews ? "required local images added" : "preview images available"}</span>
+            <strong>{showImageStatus ? `${localPreviewCount} / ${rows.length}` : `${previewCount} / ${rows.length}`}</strong>
+            <span>{showImageStatus ? "episode images saved locally" : "preview images available"}</span>
           </div>
-          <p>{toolId === "public/imdb-importer"
-            ? `Review titles, dates and episode types here before uploading. Remote IMDb images are previews only until downloaded and validated locally.${estimatedRuntimeCount ? ` ${estimatedRuntimeCount} episode(s) use an estimated series runtime; verify each before upload.` : ""}`
+          <p>{showImageStatus
+            ? "Review episode metadata and the TVmaze image download status. TVmaze data is provided under CC BY-SA; source links are kept with each episode."
             : "Review titles, dates and episode types here before uploading. Available preview images are downloaded during formatting."}</p>
         </section>
       )}
-      {requireLocalPreviews && rows.length > 0 && (
-        <div className={styles.actions}>
-          <Button variant="secondary" disabled={!imdbImagesEnabled || !!imageBusy || !!bulkProgress || !rows.some((row) => row.imdbId && row.imageSourceUrl && !/^images\//.test(row.preview ?? ""))} onClick={() => void downloadAllImages()}>
-            {bulkProgress ? `Downloading ${bulkProgress.done}/${bulkProgress.total}...` : "Download available IMDb images"}
-          </Button>
-          {!imdbImagesEnabled && <span className={styles.note}>IMDb image downloads are disabled. Enable only if your license permits local downloading and ComicK upload.</span>}
+      {rows.length > 0 && (
+        <div className={styles.filterBar}>
+          <div className={styles.filterSearch}>
+            <Search size={13} aria-hidden className={styles.filterSearchIcon} />
+            <input
+              type="search"
+              aria-label="Filter episodes by number or title"
+              placeholder="Filter episodes…"
+              value={epQuery}
+              onChange={(e) => setEpQuery(e.target.value)}
+              className={styles.filterSearchInput}
+            />
+          </div>
+          <div className={styles.filterPills} role="group" aria-label="Episode quick filters">
+            {(
+              [
+                { id: "all", label: `All (${rows.length})` },
+                { id: "no-preview", label: `Missing preview (${missingPreviewCount})` },
+                ...(estimatedCount > 0 ? [{ id: "estimated" as const, label: `Estimated runtime (${estimatedCount})` }] : []),
+                ...(specialCount > 0 ? [{ id: "special" as const, label: `Filler / Recap (${specialCount})` }] : []),
+              ] as const
+            ).map((pill) => (
+              <button
+                key={pill.id}
+                type="button"
+                className={`${styles.filterPill} ${epFilter === pill.id ? styles.filterPillActive : ""}`}
+                onClick={() => setEpFilter(pill.id)}
+              >
+                {pill.label}
+              </button>
+            ))}
+          </div>
         </div>
       )}
       {rows.length > 0 && (
@@ -233,7 +303,10 @@ export function EpisodeList({ toolId, file, refreshKey, held, onStatus }: ViewPr
             <span>Type</span>
           </div>
           <ul className={styles.rows} aria-label="Episodes">
-            {rows.map((row) => (
+            {visibleRows.length === 0 ? (
+              <li className={styles.empty}>No episodes match the current filter.</li>
+            ) : (
+              visibleRows.map((row) => (
               <li key={row.index} className={styles.row}>
                 <button
                   type="button"
@@ -256,7 +329,7 @@ export function EpisodeList({ toolId, file, refreshKey, held, onStatus }: ViewPr
                       </span>
                     )}
                     <span className={styles.titleText}>{row.title || "No title"}</span>
-                    {requireLocalPreviews && <span className={styles.imageStatus}>{row.imageStatus?.toLowerCase().startsWith("failed") ? "Download failed" : row.preview?.startsWith("images/") ? "Local image" : row.imageSourceUrl ? "Remote preview" : "No image URL"}</span>}
+                    {showImageStatus && <span className={styles.imageStatus}>{imageStatusLabel(row)}</span>}
                     {row.runtimeSource?.toLowerCase().includes("estimate") && <span className={styles.estimateBadge}>Estimated runtime</span>}
                     <Pencil size={13} aria-hidden className={styles.pencil} />
                   </span>
@@ -271,7 +344,8 @@ export function EpisodeList({ toolId, file, refreshKey, held, onStatus }: ViewPr
                   onChange={(type) => void change(row, type)}
                 />
               </li>
-            ))}
+              ))
+            )}
           </ul>
         </div>
       )}
@@ -284,13 +358,43 @@ export function EpisodeList({ toolId, file, refreshKey, held, onStatus }: ViewPr
 
       <EpisodeEditor content={content} rows={rows} index={open} onIndexChange={setOpen}
         onSave={saveEpisode}
+        onUploadPreview={uploadEpisodeImage}
         imageSrc={(preview) => previewFor(toolId, file.path, preview, data?.modifiedAt)}
-        requireLocalPreview={requireLocalPreviews}
-        onUploadPreview={requireLocalPreviews ? uploadEpisodeImage : undefined}
-        onDownloadPreview={requireLocalPreviews ? (at) => downloadEpisodeImage(rows.find((row) => row.index === at)!) : undefined}
-        downloadEnabled={imdbImagesEnabled}
-        downloadingEpisodeId={imageBusy}
       />
+
+      {rows.length > 0 && mergeSources.length > 0 && (
+        <div className={styles.mergeBar}>
+          <span className={styles.mergeLabel}>
+            <GitMerge size={14} aria-hidden />
+            Merge missing fields from
+          </span>
+          <select
+            className={styles.mergeSelect}
+            aria-label="Source importer to merge from"
+            value={mergeSource}
+            disabled={merging || rawDirty}
+            onChange={(e) => setMergeSource(e.target.value)}
+          >
+            {mergeSources.map((src) => (
+              <option key={src.id} value={src.id}>
+                {src.label} ({src.count} ep)
+              </option>
+            ))}
+          </select>
+          <label className={styles.mergeCheck}>
+            <input
+              type="checkbox"
+              checked={preferSourceTitles}
+              disabled={merging || rawDirty}
+              onChange={(e) => setPreferSourceTitles(e.target.checked)}
+            />
+            Prefer source titles
+          </label>
+          <Button variant="secondary" loading={merging} disabled={rawDirty || !mergeSource} onClick={() => void mergeFromSource()}>
+            Merge
+          </Button>
+        </div>
+      )}
 
       <div className={styles.actions}>
         <Button variant="ghost" onClick={() => setRaw((v) => !v)} aria-expanded={raw}>

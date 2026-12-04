@@ -1,0 +1,60 @@
+{
+  "name": "Jikan (MAL) Importer",
+  "summary": "Import MyAnimeList episode titles (English, Japanese, Romaji), air dates, and automatic filler/recap tags via Jikan.",
+  "reset": { "files": ["data/output.txt"], "folders": ["data/images"] },
+  "scripts": [
+    {
+      "id": "format",
+      "file": "format_episodes.py",
+      "title": "Load MAL episodes",
+      "summary": "Fetches episode lists from api.jikan.moe/v4 and automatically tags filler and recap episodes.",
+      "fields": [
+        {
+          "flag": "--anime",
+          "type": "text",
+          "label": "MyAnimeList anime",
+          "placeholder": "MAL ID, MAL URL, or anime title",
+          "hint": "Paste a myanimelist.net/anime/... link, ID, or title."
+        }
+      ]
+    },
+    {
+      "id": "upload",
+      "file": "upload_episodes.py",
+      "title": "Upload to ComicK",
+      "summary": "Uploads reviewed episode metadata (and any merged/added preview images) to ComicK.",
+      "needsCookie": true,
+      "fields": [
+        {
+          "flag": "--slug",
+          "type": "text",
+          "label": "Anime",
+          "prefix": "comick.dev/anime/",
+          "slugFrom": ["anime"],
+          "placeholder": "the matching ComicK anime slug",
+          "hint": "Search by title, paste the ComicK link, or type its slug."
+        },
+        {
+          "flag": "--replace-missing",
+          "type": "bool",
+          "label": "Replace existing episodes missing info or previews",
+          "hint": "Deletes and re-uploads already-added episodes that have missing/mismatched fields or need preview images (requires delete permission)."
+        },
+        {
+          "flag": "--yes",
+          "type": "bool",
+          "label": "Skip upload confirmation",
+          "hint": "Use only after checking the episode preview and destination."
+        }
+      ]
+    }
+  ],
+  "files": [
+    { "path": "data/output.txt", "label": "Formatted episodes", "hint": "Review titles, air dates, filler/recap tags, and runtimes before upload." }
+  ],
+  "steps": [
+    { "id": "format", "title": "Load MAL episodes via Jikan", "script": "format", "produces": "review" },
+    { "id": "review", "title": "Review episodes before upload", "file": "data/output.txt", "view": "episode-list" },
+    { "id": "upload", "title": "Confirm and upload to ComicK", "script": "upload", "needs": "review" }
+  ]
+}

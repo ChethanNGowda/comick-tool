@@ -15,9 +15,9 @@
   align-items: flex-start;
   gap: 0.75rem;
   padding: 0.875rem;
-  border: 1px solid rgb(93 209 200 / 0.28);
+  border: 1px solid rgb(98 215 205 / 0.28);
   border-radius: var(--radius-md);
-  background: linear-gradient(110deg, rgb(16 43 48 / 0.55), rgb(16 22 29 / 0.72));
+  background: var(--info-bg);
 }
 
 .privacyIcon {
@@ -26,7 +26,7 @@
   place-items: center;
   width: 2rem;
   height: 2rem;
-  border: 1px solid rgb(93 209 200 / 0.24);
+  border: 1px solid rgb(98 215 205 / 0.24);
   border-radius: var(--radius-sm);
   color: var(--link);
 }
@@ -76,27 +76,11 @@
 
 .summary {
   display: grid;
-  grid-template-columns: 4.5rem minmax(10rem, 1fr) minmax(16rem, 1.8fr);
+  grid-template-columns: minmax(10rem, 1fr) minmax(16rem, 1.8fr);
   overflow: hidden;
   border: 1px solid var(--border);
   border-radius: var(--radius-lg);
-  background: linear-gradient(120deg, rgb(23 34 44 / 0.92), rgb(16 22 29 / 0.94));
-}
-
-.cover,
-.coverMissing {
-  width: 4.5rem;
-  height: 6.25rem;
-  align-self: center;
-  justify-self: center;
-  border-radius: var(--radius-sm);
-}
-
-.coverMissing {
-  display: grid;
-  place-items: center;
-  border: 1px dashed var(--border);
-  color: var(--muted-foreground);
+  background: var(--card);
 }
 
 .series {
@@ -224,7 +208,7 @@
   align-items: center;
   gap: 0.35rem;
   margin-right: auto;
-  color: #6ee7b7;
+  color: #86efac;
   font-size: 0.75rem;
 }
 
@@ -235,12 +219,6 @@
 @media (max-width: 680px) {
   .summary {
     grid-template-columns: 4.25rem minmax(0, 1fr);
-  }
-
-  .cover,
-  .coverMissing {
-    width: 4rem;
-    height: 5.5rem;
   }
 
   .metrics {

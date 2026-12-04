@@ -33,7 +33,7 @@
 }
 
 .summary:hover {
-  background: rgb(55 65 81 / 0.25);
+  background: var(--accent);
 }
 
 .chevron {

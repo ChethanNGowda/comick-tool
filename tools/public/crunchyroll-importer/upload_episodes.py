@@ -102,6 +102,11 @@ def parse_args():
         help="moderator note, sent with the importer credit after it, only in request mode",
     )
     parser.add_argument("--dry-run", action="store_true", help="check everything but upload nothing")
+    parser.add_argument(
+        "--replace-missing",
+        action="store_true",
+        help="delete and re-upload existing episodes that are missing info or previews (requires delete permission)",
+    )
     parser.add_argument("-y", "--yes", action="store_true", help="skip the confirmation prompt")
     parser.add_argument("--accept-terms", action="store_true", help="accept the Terms of Service without being asked")
     return parser.parse_args()
@@ -238,14 +243,6 @@ def validate(raw, base_dir):
             if problem:
                 problems.append(problem)
             preview = path
-    if os.environ.get("COMICK_TOOLS_REQUIRE_LOCAL_PREVIEWS") == "1":
-        if not preview:
-            problems.append("local image missing: open this episode in Review, choose an authorized local image, and save it")
-        else:
-            image_problem = validate_required_preview(Path(preview))
-            if image_problem:
-                problems.append(image_problem)
-
     source = fields.get("source", "").strip() or None
     if source and not re.match(r"^https?://\S+$", source, re.IGNORECASE):
         problems.append("source must be a full http(s) link")
@@ -283,31 +280,6 @@ def local_preview(base_dir, preview):
     if not path.is_file():
         return None, f"preview file {preview} not found"
     return str(path), None
-
-
-def validate_required_preview(path):
-    """Validate the locally supplied required image before any upload starts."""
-    try:
-        size = path.stat().st_size
-        if size < 1:
-            return "the local IMDb episode preview is empty"
-        if size > 20 * 1024 * 1024:
-            return "the local IMDb episode preview must be 20 MB or smaller"
-        with path.open("rb") as handle:
-            header = handle.read(16)
-    except OSError:
-        return "the local IMDb episode preview could not be read"
-
-    ext = path.suffix.lower()
-    valid = {
-        ".png": header.startswith(b"\x89PNG\r\n\x1a\n"),
-        ".jpg": header.startswith(b"\xff\xd8\xff"),
-        ".jpeg": header.startswith(b"\xff\xd8\xff"),
-        ".gif": header[:6] in (b"GIF87a", b"GIF89a"),
-        ".webp": header[:4] == b"RIFF" and header[8:12] == b"WEBP",
-        ".avif": header[4:8] == b"ftyp" and (b"avif" in header[8:16] or b"avis" in header[8:16]),
-    }.get(ext, False)
-    return None if valid else f"the local IMDb episode preview has an invalid {ext.lstrip('.').upper()} image signature"
 
 
 # Talking to ComicK
@@ -412,32 +384,66 @@ def load_existing(api, hid):
     for item in list_entries(api, hid, episodes=True):
         if item.get("chap") not in (None, ""):
             profile = item.get("anime_episode_profiles") or {}
+            preview_val = (
+                profile.get("previews") if "previews" in profile
+                else profile.get("image") if "image" in profile
+                else item.get("md_images") if "md_images" in item
+                else item.get("images") if "images" in item
+                else None
+            )
+            synopsis = (
+                profile.get("synopsis") if "synopsis" in profile
+                else profile.get("description") if "description" in profile
+                else None
+            )
             existing[normalize_number(item["chap"])] = {
+                "hid": item.get("hid"),
                 "title": item.get("title"),
                 "type": profile.get("episode_type"),
                 "aired": str(profile.get("aired_at") or "")[:10],
                 "duration": profile.get("duration"),
+                "synopsis": synopsis,
+                "has_preview": None if preview_val is None else bool(preview_val),
             }
     return existing
 
 
 def differences(job, item):
-    """Fields where the file and ComicK disagree, as (field, ours, theirs).
+    """Fields where the file and ComicK disagree or ComicK is missing data.
 
-    Only compares what the API actually sent back, so a sparse listing
-    just means fewer checks rather than false alarms.
+    Returns (field, ours, theirs) tuples.
     """
     diffs = []
     if item["aired"] and item["aired"] != job["aired"]:
         diffs.append(("aired", job["aired"], item["aired"]))
+    elif not item["aired"] and job["aired"]:
+        diffs.append(("aired (missing on ComicK)", job["aired"], "(empty)"))
     if item["type"] and item["type"] != job["type"]:
         diffs.append(("type", job["type"], item["type"]))
     ours = job["titles"][0]["title"]
     if item["title"] and item["title"].strip() != ours:
         diffs.append(("title", ours, item["title"].strip()))
+    elif not item["title"] and ours:
+        diffs.append(("title (missing on ComicK)", ours, "(empty)"))
     if isinstance(item["duration"], int) and item["duration"] != job["duration"]:
         diffs.append(("duration", f"{job['duration']} s", f"{item['duration']} s"))
+    elif not isinstance(item["duration"], int) and job["duration"]:
+        diffs.append(("duration (missing on ComicK)", f"{job['duration']} s", "(empty)"))
+    if item.get("synopsis") is not None and not str(item["synopsis"]).strip() and job["synopsis"]:
+        diffs.append(("description (missing on ComicK)", "(present)", "(empty)"))
+    if item.get("has_preview") is False and job["preview"]:
+        diffs.append(("preview (missing on ComicK)", "local image", "(empty)"))
     return diffs
+
+
+def can_delete_episode(api, ep_hid):
+    if not ep_hid:
+        return False
+    try:
+        perms = api.request("GET", f"/episode/{quote(ep_hid)}/manage_permissions") or {}
+        return perms.get("can_delete") is True
+    except ApiError:
+        return False
 
 
 # Run
@@ -575,13 +581,48 @@ def main():
         out.step("ComicK has no episodes for this anime yet", f"hid {clean(hid)}")
 
     pending, same, changed = [], [], []
+    replace_candidates = []
     for job in jobs:
         item = existing.get(job["number"])
         if item is None:
             pending.append(job)
             continue
         diffs = differences(job, item)
-        (changed if diffs else same).append((job, diffs))
+        if args.replace_missing and item.get("hid") and (diffs or (job["preview"] and item.get("has_preview") is not True)):
+            replace_candidates.append((job, item, diffs))
+        else:
+            (changed if diffs else same).append((job, diffs))
+
+    if replace_candidates:
+        replaceable = [(job, item, diffs) for job, item, diffs in replace_candidates if can_delete_episode(api, item["hid"])]
+        not_allowed = [(job, diffs) for job, item, diffs in replace_candidates if not can_delete_episode(api, item["hid"])]
+        for job, diffs in not_allowed:
+            (changed if diffs else same).append((job, diffs))
+        if not_allowed:
+            out.warn(f"Your account cannot delete {plural(len(not_allowed), 'existing episode')}; those will be skipped")
+        if replaceable:
+            if args.dry_run:
+                out.step(
+                    f"Dry run, would replace {plural(len(replaceable), 'existing episode')}",
+                    compact([j["number"] for j, _, _ in replaceable]),
+                )
+            elif args.yes or confirm(
+                f"Delete and re-upload {plural(len(replaceable), 'existing episode')} on {args.slug} to update info/previews?"
+            ):
+                deleted = 0
+                for job, item, diffs in replaceable:
+                    try:
+                        api.request("DELETE", f"/episode/{quote(item['hid'])}", {"reason": "Replace episode with updated metadata/preview"})
+                        pending.append(job)
+                        deleted += 1
+                    except ApiError as e:
+                        out.warn(f"Couldn't delete episode {job['number']} for replacement: {e.message}")
+                        (changed if diffs else same).append((job, diffs))
+                if deleted:
+                    out.step(f"Removed {plural(deleted, 'existing episode')} for re-upload")
+            else:
+                for job, _, diffs in replaceable:
+                    (changed if diffs else same).append((job, diffs))
 
     if not pending:
         out.step("Nothing new to upload")

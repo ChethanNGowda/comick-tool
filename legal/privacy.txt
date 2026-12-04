@@ -21,8 +21,8 @@ to your use of the Tools.
 - Your files, run history and settings stay on your computer until you
   delete them.
 - The Tools connect to ComicK, ComicK's upload storage, Crunchyroll's image
-  servers, Gravatar and GitHub, each for a specific reason listed in section
-  5.
+  servers, TVmaze's API and image CDN, Gravatar and GitHub, each for a
+  specific reason listed in section 5.
 
 3. Your ComicK session cookie
 
@@ -73,8 +73,8 @@ The Tools keep the following on your computer, in the ComicK Tools folder:
 - Settings: the .env file, with your cookie, any limits you set, whether you
   have accepted the Terms of Service, and whether network mode is on.
 - Tool data: each tool's data folder, such as the Crunchyroll Importer's
-  input.json, output.txt and downloaded preview images. Start over in the
-  web interface deletes these for that tool.
+  input.json, or TVmaze Importer's output.txt and cached preview images.
+  Start over in the web interface deletes these for that tool.
 - Run history: the .state/runs folder keeps the last 100 runs started from
   the web interface, with what each run printed and any answers you typed
   into it. This can include your ComicK username, episode details, moderator
@@ -100,6 +100,11 @@ policy.
 - Crunchyroll's image servers: to download preview images when the
   Crunchyroll Importer formats episodes. They receive a normal download
   request from your computer, without any ComicK data.
+- TVmaze (api.tvmaze.com and static.tvmaze.com): to search shows, retrieve
+  episode metadata and cache available episode preview images when you use
+  the TVmaze Importer. Requests include the show query or TVmaze ID; they do
+  not include your ComicK cookie. TVmaze data is licensed CC BY-SA, as
+  described at https://www.tvmaze.com/api.
 - Gravatar (secure.gravatar.com): to show your profile picture on the
   homepage, the same way comick.dev does. Your browser asks Gravatar for the
   picture using an MD5 hash of your ComicK account's email address, worked

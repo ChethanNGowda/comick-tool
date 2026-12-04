@@ -25,13 +25,13 @@
   padding: 0.875rem 0.75rem;
   border: 1px solid var(--border);
   border-radius: var(--radius-md);
-  background: rgb(55 65 81 / 0.25);
+  background: var(--surface);
   text-align: center;
 }
 
 .target {
-  border-color: rgb(16 185 129 / 0.5);
-  background: rgb(16 185 129 / 0.08);
+  border-color: rgb(34 197 94 / 0.5);
+  background: rgb(34 197 94 / 0.08);
 }
 
 .icon {
@@ -45,8 +45,8 @@
 }
 
 .target .icon {
-  background: rgb(16 185 129 / 0.15);
-  color: #6ee7b7;
+  background: rgb(34 197 94 / 0.15);
+  color: #86efac;
 }
 
 .name {

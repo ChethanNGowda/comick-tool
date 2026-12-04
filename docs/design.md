@@ -50,18 +50,19 @@ The palette follows comick.dev's dark theme. Every colour is a token in `ui/app/
 
 | Token | Value | Used for |
 | --- | --- | --- |
-| `--background` | `#1f2937` | Page background, header, sidebar |
-| `--card` | `#111827` | Cards, panels, the console |
-| `--surface-raised` | `#374151` | Raised surfaces, skeletons |
-| `--border` | `#374151` | Dividers and outlines |
-| `--input` | `#4b5563` | Text field borders |
-| `--foreground` | `#d1d5db` | Body text |
-| `--foreground-strong` | `#f3f4f6` | Headings |
-| `--muted-foreground` | `#9ca3af` | Hints and secondary text |
-| `--primary` | `#2563eb` | Main buttons, the logo |
-| `--link` | `#60a5fa` | Links, focus rings, running status |
+| `--background` | `#0b1015` | Page background |
+| `--surface` | `#10171e` | Header, sidebar, controls |
+| `--card` | `#121a22` | Cards, panels, the console |
+| `--surface-raised` | `#19232d` | Raised surfaces, skeletons |
+| `--border` | `#2a3742` | Dividers and outlines |
+| `--input` | `#3b4a57` | Text field borders |
+| `--foreground` | `#d4dce2` | Body text |
+| `--foreground-strong` | `#f5f8fa` | Headings |
+| `--muted-foreground` | `#9aa8b3` | Hints and secondary text |
+| `--primary` | `#38b8ae` | Main buttons and selected states |
+| `--link` | `#62d7cd` | Links, focus rings, running status |
 | `--success` | `#22c55e` | Finished runs, saved states |
-| `--warning` | `#eab308` | Cautions, network mode |
+| `--warning` | `#f0b84b` | Cautions, network mode |
 | `--destructive` | `#f87171` | Errors, admin tools, deleting |
 
 Status colours always come with an icon or a word, never colour alone.
@@ -75,7 +76,7 @@ Status colours always come with an icon or a word, never colour alone.
 
 ### Layout
 
-- **The shell**: a sticky header (logo, search or page links, version), a sidebar of tools, the content, and an optional right column. It lives in `ui/components/templates/AppShell`.
+- **The shell**: a sticky wordmark header (search or page links, version), a sidebar of tools, the content, and an optional right column. It lives in `ui/components/templates/AppShell`.
 - **Breakpoints**: 760px folds the sidebar behind the Menu button, 1100px stacks two column content, 1180px moves the right column under the content.
 - **Width**: the layout caps at `--shell-max` (120rem) and centres, with the header lined up to it.
 

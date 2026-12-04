@@ -6,7 +6,6 @@ import { useEffect, useMemo, useState } from "react";
 import { AlertCircle, Check, Database, FileJson, Save, ShieldCheck } from "lucide-react";
 import { Button } from "@/components/atoms/Button";
 import { Skeleton } from "@/components/atoms/Skeleton";
-import { Thumbnail } from "@/components/atoms/Thumbnail";
 import { TextArea } from "@/components/atoms/TextInput";
 import { useToast } from "@/components/organisms/Toaster";
 import { useToolFile } from "@/features/files/useToolFile";
@@ -66,8 +65,8 @@ export function ImdbInput({ toolId, file, refreshKey, onStatus }: ViewProps) {
       <section className={styles.privacy}>
         <span className={styles.privacyIcon}><ShieldCheck size={17} aria-hidden /></span>
         <div>
-          <strong>Local JSON import - no IMDb connection</strong>
-          <p>The importer keeps only series and episode fields. Request context, headers, cookies and unrelated page data are discarded before saving. IMDb image links are reference previews; add an image you own or are authorized to upload for every episode.</p>
+          <strong>Local JSON import - no IMDb API connection</strong>
+          <p>The importer keeps only series and episode metadata (including preview image URLs). Request context, headers and cookies are discarded before saving.</p>
         </div>
       </section>
 
@@ -93,11 +92,6 @@ export function ImdbInput({ toolId, file, refreshKey, onStatus }: ViewProps) {
       {parsed.state === "ok" && (
         <>
           <div className={styles.summary}>
-            {parsed.summary.seriesImage ? (
-              <Thumbnail src={parsed.summary.seriesImage} alt={`${parsed.summary.series} poster`} loading="lazy" className={styles.cover} />
-            ) : (
-              <div className={styles.coverMissing}><FileJson size={18} aria-hidden /></div>
-            )}
             <div className={styles.series}>
               <span className={styles.kicker}>SERIES</span>
               <strong>{parsed.summary.series}</strong>
@@ -107,7 +101,6 @@ export function ImdbInput({ toolId, file, refreshKey, onStatus }: ViewProps) {
               <div><strong>{parsed.summary.count}</strong><span>episodes</span></div>
               <div><strong>{parsed.summary.seasons.join(", ") || "-"}</strong><span>seasons found</span></div>
               <div><strong>{parsed.summary.first} - {parsed.summary.last}</strong><span>response range</span></div>
-              <div><strong>{parsed.summary.previewCount}/{parsed.summary.count}</strong><span>IMDb reference images</span></div>
               <div><strong>{parsed.summary.seriesRuntimeEstimate || "-"}</strong><span>series runtime</span></div>
             </div>
           </div>

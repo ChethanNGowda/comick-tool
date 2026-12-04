@@ -5,7 +5,6 @@ import type { ReactNode } from "react";
 import Link from "next/link";
 import { Search } from "lucide-react";
 import { Kbd } from "@/components/atoms/Kbd";
-import { LogoMark } from "@/components/atoms/LogoMark";
 import styles from "./TopBar.module.css";
 
 type Props = {
@@ -23,9 +22,6 @@ export function TopBar({ wordmark, subtitle, search, middle, end }: Props) {
   return (
     <header className={styles.bar}>
       <Link href="/" className={styles.brand} aria-label={`${wordmark.lead} ${wordmark.accent}, home`}>
-        <span className={styles.logo}>
-          <LogoMark size={32} />
-        </span>
         <span className={styles.names}>
           <span className={styles.title}>
             {wordmark.lead} <span className={styles.accent}>{wordmark.accent}</span>

@@ -42,11 +42,8 @@ type Props = {
   onSave: (next: string, number: string) => Promise<void>;
   /** Image URL for a Preview value, or null when it isn't a local file. */
   imageSrc: (preview: string) => string | null;
-  requireLocalPreview?: boolean;
+  hidePreviewImages?: boolean;
   onUploadPreview?: (file: File, index: number) => Promise<string>;
-  onDownloadPreview?: (index: number) => Promise<string>;
-  downloadEnabled?: boolean;
-  downloadingEpisodeId?: string | null;
 };
 
 const same = (a: EpisodeDetails | null, b: EpisodeDetails | null) => JSON.stringify(a) === JSON.stringify(b);
@@ -57,7 +54,7 @@ function numberOnly(value: string) {
   return rest.length ? `${whole}.${rest.join("")}` : whole;
 }
 
-export function EpisodeEditor({ content, rows, index, onIndexChange, onSave, imageSrc, requireLocalPreview = false, onUploadPreview, onDownloadPreview, downloadEnabled = false, downloadingEpisodeId }: Props) {
+export function EpisodeEditor({ content, rows, index, onIndexChange, onSave, imageSrc, hidePreviewImages = false, onUploadPreview }: Props) {
   const [draft, setDraft] = useState<EpisodeDetails | null>(null);
   const [saved, setSaved] = useState<EpisodeDetails | null>(null);
   const [saving, setSaving] = useState(false);
@@ -65,7 +62,6 @@ export function EpisodeEditor({ content, rows, index, onIndexChange, onSave, ima
   const [askDiscard, setAskDiscard] = useState(false);
   const [changedOutside, setChangedOutside] = useState(false);
   const [uploadingPreview, setUploadingPreview] = useState(false);
-  const [downloadingPreview, setDownloadingPreview] = useState(false);
   const [previewUploadError, setPreviewUploadError] = useState<string | null>(null);
   // The episode's text when we loaded it, to tell our own saves apart from
   // a format run rewriting the file underneath us.
@@ -82,7 +78,6 @@ export function EpisodeEditor({ content, rows, index, onIndexChange, onSave, ima
     setAskDiscard(false);
     setChangedOutside(false);
     setPreviewUploadError(null);
-    setDownloadingPreview(false);
   }
 
   // Load on open and when stepping to another episode.
@@ -101,7 +96,7 @@ export function EpisodeEditor({ content, rows, index, onIndexChange, onSave, ima
   }, [content]);
 
   const others = useMemo(() => rows.filter((r) => r.index !== index).map((r) => r.number), [rows, index]);
-  const problems = useMemo(() => (draft ? checkEpisode(draft, others, requireLocalPreview) : {}), [draft, others, requireLocalPreview]);
+  const problems = useMemo(() => (draft ? checkEpisode(draft, others) : {}), [draft, others]);
   const invalid = hasProblems(problems);
 
   const edit = (patch: Partial<EpisodeDetails>) => setDraft((d) => (d ? { ...d, ...patch } : d));
@@ -130,15 +125,6 @@ export function EpisodeEditor({ content, rows, index, onIndexChange, onSave, ima
     } finally {
       setUploadingPreview(false);
     }
-  }
-
-  async function downloadPreview() {
-    if (index === null || !onDownloadPreview) return;
-    setDownloadingPreview(true);
-    setPreviewUploadError(null);
-    try { await onDownloadPreview(index); }
-    catch (e) { setPreviewUploadError((e as Error).message); }
-    finally { setDownloadingPreview(false); }
   }
 
   async function save(): Promise<boolean> {
@@ -257,7 +243,7 @@ export function EpisodeEditor({ content, rows, index, onIndexChange, onSave, ima
           </div>
         )}
 
-        {heroSrc ? (
+        {!hidePreviewImages && heroSrc ? (
           <figure className={styles.hero}>
             <Thumbnail key={heroSrc} src={heroSrc} alt={`Preview of episode ${draft.number}`} loading="eager" className={styles.heroImage} />
             <figcaption className={styles.heroCaption}>
@@ -265,18 +251,16 @@ export function EpisodeEditor({ content, rows, index, onIndexChange, onSave, ima
               {draft.preview.trim()}
             </figcaption>
           </figure>
-        ) : (
+        ) : !hidePreviewImages ? (
           <div className={styles.noHero}>
             <ImageOff size={18} aria-hidden />
             <span>
               {previewIsLink
-                ? draft.preview.trim().startsWith("https://m.media-amazon.com/")
-                  ? "IMDb image shown for review only. The ComicK uploader does not upload remote image links."
-                  : "This is a remote preview link. The uploader sends downloaded preview files only."
+                ? "This is a remote preview link. The uploader sends downloaded preview files only."
                 : "No preview image, so this episode uploads without one."}
             </span>
           </div>
-        )}
+        ) : null}
 
         <section className={styles.section}>
           <h3 className={styles.sectionTitle}>Episode</h3>
@@ -403,30 +387,19 @@ export function EpisodeEditor({ content, rows, index, onIndexChange, onSave, ima
         </section>
 
         <section className={styles.section}>
-          <h3 className={styles.sectionTitle}>Links</h3>
-          <Field
-            label={requireLocalPreview ? "Required episode image" : "Preview image"}
+          <h3 className={styles.sectionTitle}>{hidePreviewImages ? "Source details" : "Links"}</h3>
+          {!hidePreviewImages && <Field
+            label="Preview image"
             hint={
-              requireLocalPreview
-                ? "Download the IMDb preview only when your license permits it. Otherwise choose a local image you are authorized to upload. ComicK requires a local image file."
-                : previewIsLink
+              previewIsLink
                 ? "This is a remote link. Available preview images are downloaded during formatting so they can be uploaded with the episode."
                 : draft.preview.trim()
                   ? "A file next to output.txt, uploaded with the episode."
                   : "Empty, so the episode uploads without a preview."
             }
-            error={problems.preview}
           >
             {(id, note) => (
               <div className={styles.imageField}>
-                {requireLocalPreview && onDownloadPreview && draft.extra.some((entry) => entry.key.toLowerCase() === "imdb id") && (
-                  <Button variant="secondary" type="button" disabled={!downloadEnabled || downloadingPreview || !!downloadingEpisodeId} loading={downloadingPreview} onClick={() => void downloadPreview()}>
-                    {draft.extra.some((entry) => entry.key.toLowerCase() === "image status" && entry.value.toLowerCase().startsWith("failed")) ? "Retry image download" : "Download IMDb image"}
-                  </Button>
-                )}
-                {requireLocalPreview && draft.extra.find((entry) => entry.key.toLowerCase() === "image status") && (
-                  <p className={styles.fieldHint}>Image status: {draft.extra.find((entry) => entry.key.toLowerCase() === "image status")?.value}</p>
-                )}
                 {onUploadPreview && (
                   <label className={styles.imagePicker}>
                     {uploadingPreview ? "Saving image…" : heroSrc && !previewIsLink ? "Replace local image" : "Choose local image"}
@@ -448,13 +421,12 @@ export function EpisodeEditor({ content, rows, index, onIndexChange, onSave, ima
                   placeholder="images/episode-1.jpg"
                   value={draft.preview}
                   aria-describedby={note}
-                  readOnly={requireLocalPreview}
                   onChange={(e) => edit({ preview: e.target.value })}
                 />
                 {previewUploadError && <p className={styles.fieldError} role="alert">{previewUploadError}</p>}
               </div>
             )}
-          </Field>
+          </Field>}
           <Field label="Source" hint="Where reviewers can check the episode." error={problems.source}>
             {(id, note) => (
               <TextInput

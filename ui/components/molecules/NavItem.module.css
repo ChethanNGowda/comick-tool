@@ -4,10 +4,10 @@
 .item {
   display: flex;
   width: 100%;
-  min-height: 2.25rem;
-  align-items: flex-start;
-  gap: 0.5rem;
-  padding: 0.4375rem 0.5rem;
+  min-height: 2.5rem;
+  align-items: center;
+  gap: 0.625rem;
+  padding: 0.5rem 0.625rem;
   border: 0;
   border-radius: var(--radius-md);
   background: transparent;
@@ -47,14 +47,13 @@
 }
 
 .active {
-  background: linear-gradient(90deg, rgb(56 178 172 / 0.14), rgb(27 36 46 / 0.9));
+  background: rgb(56 184 174 / 0.12);
   color: var(--foreground-strong);
-  box-shadow: inset 2px 0 var(--primary);
+  box-shadow: inset 2px 0 var(--primary), 0 0 0 1px rgb(56 184 174 / 0.08);
 }
 
 .icon {
   flex: none;
-  margin-top: 0.1875rem;
   opacity: 0.85;
 }
 
@@ -81,8 +80,9 @@
 }
 
 .label {
-  font-size: 0.875rem;
-  font-weight: 500;
+  font-size: 0.8125rem;
+  font-weight: 550;
+  line-height: 1.35;
 }
 
 .detail {

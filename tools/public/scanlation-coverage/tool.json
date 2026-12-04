@@ -1,0 +1,35 @@
+{
+  "name": "Scanlation Coverage",
+  "summary": "Check how a comic's chapters are split across languages and scanlation groups, including overlaps and missing chapters per group.",
+  "reset": { "files": ["data/report.txt"] },
+  "scripts": [
+    {
+      "id": "analyze",
+      "file": "analyze_coverage.py",
+      "title": "Analyze chapter coverage",
+      "summary": "Fetches all chapters for a comic and reports group ranges, furthest ahead, overlaps, and missing chapters.",
+      "needsCookie": true,
+      "fields": [
+        {
+          "flag": "--slug",
+          "type": "text",
+          "label": "Comic",
+          "prefix": "comick.dev/comic/",
+          "slugFrom": ["comic", "anime"],
+          "placeholder": "search by title or paste a ComicK link",
+          "hint": "Search for a manga, manhwa, manhua, or paste its ComicK link/slug."
+        },
+        {
+          "flag": "--lang",
+          "type": "text",
+          "label": "Language (optional)",
+          "placeholder": "e.g. en (leave blank for all languages)",
+          "hint": "Filter to one language code like en, ja, es, fr, or leave blank for all."
+        }
+      ]
+    }
+  ],
+  "files": [
+    { "path": "data/report.txt", "label": "Coverage report", "hint": "Detailed breakdown by language and scanlation group." }
+  ]
+}

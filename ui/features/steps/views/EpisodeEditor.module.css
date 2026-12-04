@@ -60,7 +60,7 @@
 
 .section + .section {
   padding-top: 1.25rem;
-  border-top: 1px solid rgb(55 65 81 / 0.6);
+  border-top: 1px solid var(--border);
 }
 
 .sectionTitle {
@@ -210,9 +210,9 @@
   justify-content: space-between;
   gap: 0.5rem 1rem;
   padding: 0.625rem 0.75rem;
-  border: 1px solid rgb(192 132 252 / 0.4);
+  border: 1px solid var(--warning-border);
   border-radius: var(--radius-md);
-  background: rgb(192 132 252 / 0.08);
+  background: var(--warning-bg);
   font-size: 0.8125rem;
   color: var(--warning);
 }

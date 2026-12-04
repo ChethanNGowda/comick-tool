@@ -6,6 +6,7 @@ import path from "node:path";
 import type { Script, Step, Tool } from "@/types/tools";
 import { readEnv } from "./env";
 import { GROUPS, TOOLS_DIR, isInside } from "./paths";
+import { clearTemporaryImageFolder } from "./tempImageCleanup.mjs";
 
 /**
  * Keep only steps that point at something real, so a typo in a manifest
@@ -25,9 +26,9 @@ function readSteps(raw: unknown, scripts: Script[], files: Tool["files"]): Step[
 function readReset(raw: unknown): Tool["reset"] {
   if (!raw || typeof raw !== "object") return undefined;
   const strings = (v: unknown) => (Array.isArray(v) ? v.filter((x): x is string => typeof x === "string") : []);
-  const r = raw as { files?: unknown; folders?: unknown };
-  const reset = { files: strings(r.files), folders: strings(r.folders) };
-  return reset.files.length || reset.folders.length ? reset : undefined;
+  const r = raw as { files?: unknown; folders?: unknown; imageFolders?: unknown };
+  const reset = { files: strings(r.files), folders: strings(r.folders), imageFolders: strings(r.imageFolders) };
+  return reset.files.length || reset.folders.length || reset.imageFolders.length ? reset : undefined;
 }
 
 /**
@@ -205,6 +206,20 @@ export function resetTool(toolId: string): { removed: string[]; skipped: string[
       } catch {
         // Vanished or locked, leave it.
       }
+    }
+  }
+
+  // Remove only recognized temporary image files and interrupted image writes.
+  for (const folder of tool.reset.imageFolders ?? []) {
+    const full = path.resolve(toolDir, folder);
+    if (!safe(full) || full === toolDir) {
+      skipped.push(folder);
+      continue;
+    }
+    try {
+      for (const image of clearTemporaryImageFolder(full)) removed.push(rel(image));
+    } catch {
+      skipped.push(folder);
     }
   }
   return { removed, skipped };

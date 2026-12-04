@@ -36,9 +36,8 @@
   height: 3rem;
   flex: none;
   border-radius: var(--radius-lg);
-  border: 1px solid rgb(93 209 200 / 0.2);
-  background: linear-gradient(145deg, rgb(56 178 172 / 0.14), rgb(27 36 46 / 0.95));
-  box-shadow: 0 8px 22px rgb(0 0 0 / 0.14);
+  border: 1px solid var(--border);
+  background: var(--surface-raised);
 }
 
 .icon.primary {

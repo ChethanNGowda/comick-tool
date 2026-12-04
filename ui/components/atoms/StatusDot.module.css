@@ -24,7 +24,7 @@
   position: absolute;
   inset: 0;
   border-radius: inherit;
-  background: rgb(96 165 250);
+  background: var(--link);
   opacity: 0.6;
   animation: ping 1.4s ease-out infinite;
 }

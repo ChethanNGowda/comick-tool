@@ -1,0 +1,87 @@
+{
+  "name": "IMDb Importer",
+  "summary": "Review episode metadata from an IMDb JSON file, then send selected episodes through the existing ComicK uploader.",
+  "reset": {
+    "files": [
+      "data/input.json",
+      "data/output.txt"
+    ],
+    "imageFolders": [
+      "data/images"
+    ]
+  },
+  "scripts": [
+    {
+      "id": "format",
+      "file": "format_episodes.py",
+      "title": "Format IMDb episodes",
+      "summary": "Reads a user-supplied pageProps JSON file locally. It does not connect to IMDb.",
+      "fields": []
+    },
+    {
+      "id": "upload",
+      "file": "upload_episodes.py",
+      "title": "Upload to ComicK",
+      "summary": "Uses the existing ComicK episode uploader. Every episode needs a validated local image; authorized IMDb image downloads are available from Review only when the license setting is enabled.",
+      "needsCookie": true,
+      "fields": [
+        {
+          "flag": "--slug",
+          "type": "text",
+          "label": "Anime",
+          "prefix": "comick.dev/anime/",
+          "slugFrom": [
+            "anime"
+          ],
+          "placeholder": "the matching ComicK anime slug",
+          "hint": "Paste the ComicK anime link or type its slug."
+        },
+        {
+          "flag": "--yes",
+          "type": "bool",
+          "label": "Skip upload confirmation",
+          "hint": "Use only after checking the episode preview and destination."
+        }
+      ]
+    }
+  ],
+  "files": [
+    {
+      "path": "data/input.json",
+      "label": "IMDb JSON response",
+      "hint": "Only the series and episode fields needed for import are retained."
+    },
+    {
+      "path": "data/output.txt",
+      "label": "Formatted episodes",
+      "hint": "Review titles, numbering, dates and missing runtime before upload."
+    }
+  ],
+  "steps": [
+    {
+      "id": "input",
+      "title": "Paste an IMDb JSON response",
+      "file": "data/input.json",
+      "view": "imdb-input"
+    },
+    {
+      "id": "format",
+      "title": "Format the episodes",
+      "script": "format",
+      "needs": "input",
+      "produces": "review"
+    },
+    {
+      "id": "review",
+      "title": "Review and complete episode metadata",
+      "file": "data/output.txt",
+      "view": "episode-list"
+    },
+    {
+      "id": "upload",
+      "title": "Confirm and upload to ComicK",
+      "script": "upload",
+      "needs": "review"
+    }
+  ]
+}

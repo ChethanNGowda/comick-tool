@@ -31,6 +31,8 @@ ComicK Tools does the repetitive part for you. You give it the information once,
 | Tool | Who can use it | What it does |
 | --- | --- | --- |
 | [**Crunchyroll Importer**](tools/public/crunchyroll-importer/README.md) | Anyone with a ComicK account | Turns a season from Crunchyroll into ComicK episodes, with titles, dates, durations and preview images. |
+| [**TVmaze Importer**](tools/public/tvmaze-importer/README.md) | Anyone with a ComicK account | Finds a TV series through TVmaze's public JSON API and prepares episode metadata and cached previews for review and ComicK upload. |
+| [**IMDb Metadata Importer**](tools/public/imdb-importer/README.md) | Anyone with a ComicK account | Reviews locally supplied IMDb episode JSON and uploads metadata; image data is ignored. |
 | [**ComicK ↔ Comix Comparison**](tools/public/comick-comix-comparison/README.md) | Anyone with a ComicK account and local Comix export | Compares ComicK chapters with a local Comix export without changing either platform. No Comix API integration is configured. |
 | [**Mass Deleter**](tools/admin/mass-deleter/README.md) | Trusted users, moderators and admins | Removes many chapters or episodes at once, from a comic or from one user's uploads. |
 
@@ -68,7 +70,7 @@ Open the `run` folder and double click the starter for your computer:
 | Mac | `run/macos/start.command` |
 | Linux | `run/linux/start.sh` |
 
-It checks that everything is installed, tells you exactly what to download if something is missing, and then starts. The first start takes a minute while it sets itself up. When you see an address like `http://localhost:4321`, open it in your browser.
+It checks that everything is installed, tells you exactly what to download if something is missing, then starts the app. On Windows, it also opens the app in your browser. The first start takes a minute while it sets itself up.
 
 ### 4. Connect your ComicK account
 
@@ -131,6 +133,8 @@ Every tool also runs without the web page, which is handy for scripts or older c
 ```bash
 python tools/public/crunchyroll-importer/format_episodes.py
 python tools/public/crunchyroll-importer/upload_episodes.py --slug your-anime-slug
+python tools/public/tvmaze-importer/format_episodes.py --show "Under the Dome"
+python tools/public/tvmaze-importer/upload_episodes.py --slug your-anime-slug
 ```
 
 Anything you leave out, the tool asks for. Every question has a matching option, so nothing ever has to be typed by hand.

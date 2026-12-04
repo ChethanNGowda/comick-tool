@@ -26,7 +26,7 @@
   padding: 0.75rem 0.875rem;
   border: 1px solid var(--info-border);
   border-radius: var(--radius-md);
-  background: linear-gradient(110deg, rgb(16 43 48 / 0.72), rgb(16 22 29 / 0.65));
+  background: var(--info-bg);
   margin: 0;
   font-size: 0.8125rem;
   color: var(--info-text);
@@ -49,12 +49,12 @@
   padding: 0.875rem;
   border: 1px solid var(--border);
   border-radius: var(--radius-md);
-  background: rgb(8 13 18 / 0.32);
+  background: var(--surface);
 }
 
 .groupFilter select {
   min-width: 0;
-  border-color: rgb(93 209 200 / 0.4);
+  border-color: rgb(98 215 205 / 0.4);
 }
 
 .groupStatus {
@@ -86,10 +86,10 @@
 }
 
 .summary[data-dry="true"] {
-  border-color: rgb(93 209 200 / 0.38);
-  background: rgb(56 178 172 / 0.09);
-  color: #a7f3ed;
-  box-shadow: inset 3px 0 0 rgb(93 209 200 / 0.72);
+  border-color: rgb(98 215 205 / 0.38);
+  background: rgb(56 184 174 / 0.09);
+  color: var(--info-text);
+  box-shadow: inset 3px 0 0 rgb(98 215 205 / 0.72);
 }
 
 .summary svg {
@@ -109,7 +109,7 @@
   overflow: hidden;
   border: 1px solid var(--border);
   border-radius: var(--radius-md);
-  background: rgb(17 24 39 / 0.4);
+  background: var(--surface);
 }
 
 .footer {

@@ -25,7 +25,6 @@
   display: flex;
   align-items: center;
   justify-self: start;
-  gap: 0.625rem;
   min-width: 0;
   border-radius: var(--radius-md);
   color: inherit;
@@ -49,12 +48,6 @@
 
 .middle::-webkit-scrollbar {
   display: none;
-}
-
-.logo {
-  display: grid;
-  flex: none;
-  filter: drop-shadow(0 5px 12px rgb(56 178 172 / 0.18));
 }
 
 .names {
@@ -100,7 +93,7 @@
 }
 
 .search:hover {
-  border-color: rgb(93 209 200 / 0.65);
+  border-color: rgb(98 215 205 / 0.65);
 }
 
 .searchLabel {
@@ -144,8 +137,8 @@
   .bar {
     gap: 0.5rem;
   }
-  .names {
-    display: none;
+  .title {
+    font-size: 0.9375rem;
   }
   .middle {
     justify-content: flex-start;

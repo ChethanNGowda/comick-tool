@@ -27,6 +27,7 @@ if (!existsSync(path.join(uiDir, ".next", "BUILD_ID"))) {
 }
 
 let child;
+let openBrowserOnStart = process.env.COMICK_TOOLS_OPEN_BROWSER === "1";
 
 function start() {
   // server.mjs reads network mode again on every start, so a restart from
@@ -34,8 +35,14 @@ function start() {
   child = spawn(process.execPath, [serverScript], {
     cwd: uiDir,
     stdio: "inherit",
-    env: { ...process.env, COMICK_TOOLS_PORT: port, COMICK_TOOLS_SUPERVISED: "1" },
+    env: {
+      ...process.env,
+      COMICK_TOOLS_PORT: port,
+      COMICK_TOOLS_OPEN_BROWSER: openBrowserOnStart ? "1" : "0",
+      COMICK_TOOLS_SUPERVISED: "1",
+    },
   });
+  openBrowserOnStart = false;
   child.on("exit", (code, signal) => {
     if (code === RESTART_EXIT_CODE) {
       console.log("\nRestarting...\n");

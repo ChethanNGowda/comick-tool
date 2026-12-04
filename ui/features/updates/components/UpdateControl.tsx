@@ -40,7 +40,7 @@ export function UpdateControl({ fallbackVersion, onUpdate }: Props) {
     <div className={styles.control}>
       <span className={styles.version} title={data?.commit ? `Commit ${data.commit} on ${data.branch}` : undefined}>
         v{data?.current ?? fallbackVersion}
-        {loading ? <Skeleton width="4.5rem" height="0.75rem" /> : status && <span className={styles.status}>{status}</span>}
+        {loading ? <Skeleton width="4.5rem" height="0.75rem" /> : status && <span className={styles.status} title={status}>{status}</span>}
       </span>
       {data?.updateAvailable && data.latest ? (
         <Button size="sm" variant="primary" onClick={onUpdate}>

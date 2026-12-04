@@ -46,6 +46,7 @@
           "placeholder": "Anything reviewers should know about this batch",
           "hint": "Only sent in review mode."
         },
+        { "flag": "--replace-missing", "type": "bool", "label": "Replace existing episodes missing info or previews", "hint": "Deletes and re-uploads already-added episodes that have missing/mismatched fields or need preview images (requires delete permission)." },
         { "flag": "--yes", "type": "bool", "label": "Upload without asking first", "hint": "Skip the confirmation in the console and start uploading straight away." }
       ]
     }

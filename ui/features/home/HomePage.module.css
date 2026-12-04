@@ -71,12 +71,10 @@
   justify-items: start;
   gap: 0.875rem;
   padding: clamp(1.25rem, 3vw, 2.25rem);
-  border: 1px solid rgb(93 209 200 / 0.18);
+  border: 1px solid var(--border);
   border-radius: var(--radius-lg);
-  background:
-    radial-gradient(ellipse at 88% 12%, rgb(56 178 172 / 0.15), transparent 22rem),
-    linear-gradient(135deg, rgb(25 34 44 / 0.98), rgb(17 23 30 / 0.98));
-  box-shadow: 0 22px 54px rgb(0 0 0 / 0.16);
+  background: var(--surface);
+  box-shadow: 0 16px 38px rgb(0 0 0 / 0.12);
 }
 
 .title {
@@ -138,7 +136,7 @@
 .primaryButton:hover {
   border-color: var(--primary);
   background: var(--primary);
-  color: #fff;
+  color: var(--primary-foreground);
 }
 
 .primaryButton:hover {
@@ -168,14 +166,13 @@
   padding: 1rem 1.125rem;
   border: 1px solid var(--border);
   border-radius: var(--radius-lg);
-  background: linear-gradient(145deg, rgb(24 33 43 / 0.95), rgb(17 23 30 / 0.95));
-  box-shadow: 0 10px 26px rgb(0 0 0 / 0.12);
+  background: var(--card);
   transition: transform 150ms var(--ease-out), border-color 150ms;
 }
 
 .stat:hover {
   transform: translateY(-2px);
-  border-color: rgb(93 209 200 / 0.38);
+  border-color: rgb(98 215 205 / 0.38);
 }
 
 .stat dt {
@@ -220,14 +217,14 @@
   padding: 1.125rem;
   border: 1px solid var(--border);
   border-radius: var(--radius-lg);
-  background: linear-gradient(135deg, rgb(25 34 44 / 0.96), rgb(17 23 30 / 0.96));
+  background: var(--card);
   color: inherit;
   transition: border-color 160ms, transform 160ms var(--ease-out), box-shadow 160ms;
 }
 
 .tool:hover {
-  border-color: rgb(93 209 200 / 0.55);
-  box-shadow: 0 12px 28px rgb(0 0 0 / 0.18), 0 0 0 1px rgb(93 209 200 / 0.08) inset;
+  border-color: rgb(98 215 205 / 0.55);
+  box-shadow: 0 12px 28px rgb(0 0 0 / 0.18), 0 0 0 1px rgb(98 215 205 / 0.08) inset;
   transform: translateY(-2px);
   color: inherit;
 }
@@ -299,7 +296,7 @@
   padding: 1.25rem;
   border: 1px solid var(--border);
   border-radius: var(--radius-lg);
-  background: linear-gradient(145deg, rgb(20 28 37 / 0.98), rgb(16 22 29 / 0.98));
+  background: var(--card);
 }
 
 .panelTitle {

@@ -84,7 +84,7 @@ export type Tool = {
    * files are deleted (dotfiles like .gitkeep stay). All of it has to sit
    * in a folder that holds one of the tool's listed files.
    */
-  reset?: { files?: string[]; folders?: string[] };
+  reset?: { files?: string[]; folders?: string[]; imageFolders?: string[] };
 };
 
 export type FieldValues = Record<string, string | boolean>;

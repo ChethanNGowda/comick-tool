@@ -1,0 +1,80 @@
+{
+  "name": "TMDB Importer",
+  "summary": "Import high-resolution episode stills, runtimes, air dates, and overviews from The Movie Database (TMDB).",
+  "reset": { "files": ["data/output.txt"], "folders": ["data/images"] },
+  "scripts": [
+    {
+      "id": "format",
+      "file": "format_episodes.py",
+      "title": "Load TMDB episodes",
+      "summary": "Fetches season episodes and high-res stills from api.themoviedb.org/3.",
+      "fields": [
+        {
+          "flag": "--show",
+          "type": "text",
+          "label": "TMDB TV show",
+          "placeholder": "TMDB TV ID, URL, or show title",
+          "hint": "Paste a themoviedb.org/tv/... link, numeric ID, or title."
+        },
+        {
+          "flag": "--season",
+          "type": "text",
+          "label": "Season (optional)",
+          "placeholder": "1 (leave blank for Season 1, or 'all')",
+          "hint": "Season number to import, or 'all' for all regular seasons."
+        },
+        {
+          "flag": "--api-key",
+          "type": "text",
+          "label": "TMDB API key (optional if TMDB_API_KEY is in .env)",
+          "placeholder": "Leave blank to use TMDB_API_KEY from .env",
+          "hint": "Free v3 API key or v4 Bearer token from themoviedb.org/settings/api."
+        },
+        {
+          "flag": "--no-images",
+          "type": "bool",
+          "label": "Skip downloading episode stills",
+          "hint": "Keep remote image.tmdb.org URLs instead of downloading them locally."
+        }
+      ]
+    },
+    {
+      "id": "upload",
+      "file": "upload_episodes.py",
+      "title": "Upload to ComicK",
+      "summary": "Uploads reviewed episode metadata and cached TMDB stills to ComicK.",
+      "needsCookie": true,
+      "fields": [
+        {
+          "flag": "--slug",
+          "type": "text",
+          "label": "Anime",
+          "prefix": "comick.dev/anime/",
+          "slugFrom": ["anime"],
+          "placeholder": "the matching ComicK anime slug",
+          "hint": "Search by title, paste the ComicK link, or type its slug."
+        },
+        {
+          "flag": "--replace-missing",
+          "type": "bool",
+          "label": "Replace existing episodes missing info or previews",
+          "hint": "Deletes and re-uploads already-added episodes that have missing/mismatched fields or need preview images (requires delete permission)."
+        },
+        {
+          "flag": "--yes",
+          "type": "bool",
+          "label": "Skip upload confirmation",
+          "hint": "Use only after checking the episode preview and destination."
+        }
+      ]
+    }
+  ],
+  "files": [
+    { "path": "data/output.txt", "label": "Formatted episodes", "hint": "Review titles, runtimes, air dates, descriptions, and stills before upload." }
+  ],
+  "steps": [
+    { "id": "format", "title": "Load TMDB episodes", "script": "format", "produces": "review" },
+    { "id": "review", "title": "Review episodes before upload", "file": "data/output.txt", "view": "episode-list" },
+    { "id": "upload", "title": "Confirm and upload to ComicK", "script": "upload", "needs": "review" }
+  ]
+}

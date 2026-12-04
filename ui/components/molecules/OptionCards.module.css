@@ -14,7 +14,7 @@
   padding: 0.875rem;
   border: 1px solid var(--border);
   border-radius: var(--radius-md);
-  background: rgb(55 65 81 / 0.2);
+  background: var(--card);
   color: inherit;
   font: inherit;
   text-align: left;
@@ -25,14 +25,14 @@
 }
 
 .card:hover {
-  border-color: #4b5563;
-  background: rgb(55 65 81 / 0.35);
+  border-color: var(--input);
+  background: var(--surface-raised);
 }
 
 .selected,
 .selected:hover {
   border-color: var(--primary);
-  background: rgb(56 178 172 / 0.1);
+  background: rgb(56 184 174 / 0.1);
 }
 
 .icon {
@@ -48,7 +48,7 @@
 }
 
 .selected .icon {
-  background: rgb(56 178 172 / 0.18);
+  background: rgb(56 184 174 / 0.18);
   color: var(--link);
 }
 
