@@ -7,6 +7,7 @@ limits, and has the lookups more than one tool needs (comic hid, the
 chapter and episode lists).
 """
 
+import http.client
 import json
 import math
 import re
@@ -203,7 +204,7 @@ class Comick:
                 return response.status, response.headers, response.read()
         except urllib.error.HTTPError as e:
             return e.code, e.headers, e.read()
-        except (urllib.error.URLError, OSError) as e:
+        except (urllib.error.URLError, http.client.HTTPException, OSError) as e:
             reason = getattr(e, "reason", e)
             raise ApiError(0, f"can't reach {self.base} ({reason})")
 
