@@ -12,7 +12,6 @@ const icons: Record<string, LucideIcon> = {
   "public/imdb-importer": Clapperboard,
   "public/jikan-importer": Clapperboard,
   "public/kitsu-importer": Clapperboard,
-  "public/tmdb-importer": Clapperboard,
   "public/scanlation-coverage": BookOpen,
   "public/id-mapper": Link2,
   "public/airing-watcher": Bell,

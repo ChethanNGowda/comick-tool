@@ -17,7 +17,6 @@ const IMPORTERS = [
   { id: "public/imdb-importer", label: "IMDb Importer" },
   { id: "public/jikan-importer", label: "Jikan (MAL) Importer" },
   { id: "public/kitsu-importer", label: "Kitsu Importer" },
-  { id: "public/tmdb-importer", label: "TMDB Importer" },
 ] as const;
 
 function isImporter(id: string): boolean {
