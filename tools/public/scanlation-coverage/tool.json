@@ -1,7 +1,6 @@
 {
   "name": "Scanlation Coverage",
   "summary": "Check how a comic's chapters are split across languages and scanlation groups, including overlaps and missing chapters per group.",
-  "reset": { "files": ["data/report.txt"] },
   "scripts": [
     {
       "id": "analyze",
@@ -28,8 +27,5 @@
         }
       ]
     }
-  ],
-  "files": [
-    { "path": "data/report.txt", "label": "Coverage report", "hint": "Detailed breakdown by language and scanlation group." }
   ]
 }

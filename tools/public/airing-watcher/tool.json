@@ -1,7 +1,7 @@
 {
   "name": "Airing Episode Watcher",
   "summary": "Check airing anime on AniList, Jikan (MAL), or TVmaze against ComicK to see newly aired episodes ready to import.",
-  "reset": { "files": ["data/status.txt", "data/watchlist.txt"] },
+  "reset": { "files": ["data/watchlist.txt"] },
   "scripts": [
     {
       "id": "check",
@@ -30,7 +30,6 @@
     }
   ],
   "files": [
-    { "path": "data/watchlist.txt", "label": "Watchlist", "hint": "One entry per line: comick-slug | source (e.g. anilist:154587)" },
-    { "path": "data/status.txt", "label": "Airing status report", "hint": "Shows newly aired episodes missing on ComicK." }
+    { "path": "data/watchlist.txt", "label": "Watchlist", "hint": "One entry per line: comick-slug | source (e.g. anilist:154587)" }
   ]
 }

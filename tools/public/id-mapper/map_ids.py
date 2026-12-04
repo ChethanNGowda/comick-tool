@@ -183,8 +183,6 @@ def main():
         f"TMDB: {result['tmdb_id'] or ('not found' if tmdb_key else 'set TMDB_API_KEY or use arm')}" + (f" -> {result['tmdb_url']}" if result["tmdb_url"] else ""),
     ]
     text = "\n".join(lines) + "\n"
-    args.output.parent.mkdir(parents=True, exist_ok=True)
-    args.output.write_text(text, encoding="utf-8", newline="\n")
     print(text)
     return 0
 

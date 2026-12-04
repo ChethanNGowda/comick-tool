@@ -31,7 +31,6 @@ def parse_args():
     parser.add_argument("--delete", action="store_true", help="delete detected duplicates")
     parser.add_argument("--reason", default="Duplicate entry cleanup", help="deletion reason")
     parser.add_argument("-y", "--yes", action="store_true", help="skip delete confirmation")
-    parser.add_argument("-o", "--output", type=Path, default=DATA_DIR / "duplicates.txt")
     return parser.parse_args()
 
 
@@ -111,12 +110,10 @@ def main():
     dup_groups = [(key, items) for key, items in buckets.items() if len(items) > 1]
     dup_groups.sort(key=lambda kv: number_key(kv[0][-1]))
 
-    lines = [f"Duplicate {kind.title()} Report: {title} ({slug}, hid {hid})", f"Scanned {len(entries)} entries.", ""]
     to_delete = []
 
     if not dup_groups:
         out.step(f"No duplicate {kind}s found in {title} ({len(entries)} scanned)")
-        lines.append(f"No duplicate {kind}s found.")
     else:
         out.warn(f"Found {plural(len(dup_groups), f'duplicate {kind} group')} in {title}:")
         for key, items in dup_groups:
@@ -124,19 +121,11 @@ def main():
             kept = ordered[-1] if args.keep == "newest" else ordered[0]
             dups = [e for e in ordered if e is not kept]
             num = key[-1]
-            lines.append(f"=== {kind.title()} {num} ({len(items)} entries) ===")
-            lines.append(f"  KEEP:   {format_entry(kept, kind)}")
             out.say(f"  {kind.title()} {num}:")
             out.say(f"    KEEP -> {format_entry(kept, kind)}")
             for dup in dups:
-                lines.append(f"  DELETE: {format_entry(dup, kind)}")
                 out.say(f"    DUP  -> {format_entry(dup, kind)}")
                 to_delete.append(dup)
-            lines.append("")
-
-    args.output.parent.mkdir(parents=True, exist_ok=True)
-    args.output.write_text("\n".join(lines), encoding="utf-8", newline="\n")
-    out.step(f"Saved report to {args.output}")
 
     if not to_delete or not args.delete:
         if to_delete:

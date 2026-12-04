@@ -135,9 +135,9 @@ def main():
             g_max = wholes[-1] if wholes else "?"
             missing_own = sorted(set(range(wholes[0], wholes[-1] + 1)) - set(wholes)) if wholes else []
             missing_vs_lang = sorted(union_wholes - set(wholes)) if union_wholes else []
-            lines.append(f"  - {gname}: {len(nums)} chapters (range {g_min}..{g_max})")
-            lines.append(f"      Missing inside own range ({g_min}..{g_max}): {compress_numbers(missing_own)}")
-            lines.append(f"      Missing compared to [{lang}] total: {compress_numbers(missing_vs_lang)}")
+            out.say(f"  - {gname}: {len(nums)} chapters (range {g_min}..{g_max})")
+            out.say(f"      Missing inside own range ({g_min}..{g_max}): {compress_numbers(missing_own)}")
+            out.say(f"      Missing compared to [{lang}] total: {compress_numbers(missing_vs_lang)}")
 
         # Overlaps: chapters covered by 2+ groups
         chap_groups = defaultdict(list)
@@ -147,12 +147,8 @@ def main():
         overlaps = sorted((n, gs) for n, gs in chap_groups.items() if len(gs) > 1)
         if overlaps:
             sample = ", ".join(f"{n} ({' / '.join(gs)})" for n, gs in overlaps[:10])
-            lines.append(f"  Overlaps ({len(overlaps)} chapters): {sample}" + (" ..." if len(overlaps) > 10 else ""))
-        lines.append("")
+            out.say(f"  Overlaps ({len(overlaps)} chapters): {sample}" + (" ..." if len(overlaps) > 10 else ""))
 
-    args.output.parent.mkdir(parents=True, exist_ok=True)
-    args.output.write_text("\n".join(lines), encoding="utf-8", newline="\n")
-    out.step(f"Saved full report to {args.output}")
     return 0
 
 

@@ -1,7 +1,6 @@
 {
   "name": "Duplicate Cleaner",
   "summary": "Find duplicate chapters or anime episodes on ComicK, compare details side-by-side, and optionally delete duplicates.",
-  "reset": { "files": ["data/duplicates.txt"] },
   "scripts": [
     {
       "id": "clean",
@@ -61,8 +60,5 @@
         }
       ]
     }
-  ],
-  "files": [
-    { "path": "data/duplicates.txt", "label": "Duplicate report", "hint": "Side-by-side list of kept entries and detected duplicates." }
   ]
 }

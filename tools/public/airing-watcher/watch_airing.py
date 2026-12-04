@@ -205,21 +205,9 @@ def main():
                 out.step(f"{title} ({slug}): up to date ({len(existing)} episodes on ComicK)")
             if next_info:
                 out.say(f"    Next: {next_info}")
-
-            report_lines.append(f"{title} ({slug}) [{kind}:{sid}]")
-            report_lines.append(f"  On ComicK: {len(existing)} episode(s)")
-            report_lines.append(f"  Missing aired episode(s): {', '.join(missing) if missing else 'none (up to date)'}")
-            if next_info:
-                report_lines.append(f"  {next_info}")
-            report_lines.append("")
         except (ApiError, ValueError, Exception) as e:
             out.warn(f"{slug}: check failed ({e})")
-            report_lines.append(f"{slug} [{src}]: ERROR - {e}")
-            report_lines.append("")
 
-    args.output.parent.mkdir(parents=True, exist_ok=True)
-    args.output.write_text("\n".join(report_lines), encoding="utf-8", newline="\n")
-    out.step(f"Saved airing report to {args.output}")
     return 0
 
 

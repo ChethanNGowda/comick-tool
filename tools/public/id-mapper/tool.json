@@ -1,7 +1,6 @@
 {
   "name": "Cross-Platform ID Mapper",
   "summary": "Resolve matching anime IDs across AniList, MyAnimeList (Jikan), Kitsu, TVmaze, and TMDB from one title or link.",
-  "reset": { "files": ["data/mappings.txt"] },
   "scripts": [
     {
       "id": "map",
@@ -18,8 +17,5 @@
         }
       ]
     }
-  ],
-  "files": [
-    { "path": "data/mappings.txt", "label": "Resolved IDs", "hint": "Copy any resolved ID or URL into the matching importer." }
   ]
 }
