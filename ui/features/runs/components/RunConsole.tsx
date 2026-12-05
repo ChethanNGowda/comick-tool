@@ -3,7 +3,8 @@
 
 "use client";
 
-import { Square, SquareTerminal } from "lucide-react";
+import { useRef, useState } from "react";
+import { Check, Copy, Square, SquareTerminal } from "lucide-react";
 import { Button } from "@/components/atoms/Button";
 import { Kbd } from "@/components/atoms/Kbd";
 import { StatusDot } from "@/components/atoms/StatusDot";
@@ -28,6 +29,20 @@ type Props = {
 
 export function RunConsole({ run, onStop, onExit }: Props) {
   const elapsed = run?.endedAt ? duration(run.endedAt - run.startedAt) : null;
+  const copyReaderRef = useRef<(() => string) | null>(null);
+  const [copied, setCopied] = useState(false);
+
+  async function copyOutput() {
+    const text = copyReaderRef.current?.() ?? "";
+    if (!text) return;
+    try {
+      await navigator.clipboard.writeText(text);
+      setCopied(true);
+      setTimeout(() => setCopied(false), 1500);
+    } catch {
+      // Clipboard API unavailable.
+    }
+  }
 
   return (
     <section className={styles.console} aria-label="Console">
@@ -42,6 +57,12 @@ export function RunConsole({ run, onStop, onExit }: Props) {
             {run.status === "failed" && run.code !== null && <span className={styles.elapsed}>exit {run.code}</span>}
           </span>
         )}
+        {run && (
+          <Button size="sm" variant="ghost" onClick={() => void copyOutput()} title="Copy selected text, or all console output">
+            {copied ? <Check size={12} aria-hidden /> : <Copy size={12} aria-hidden />}
+            {copied ? "Copied" : "Copy"}
+          </Button>
+        )}
         {run?.status === "running" && run.kind === "script" && (
           <Button size="sm" variant="ghost" onClick={onStop}>
             <Square size={12} aria-hidden fill="currentColor" />
@@ -50,7 +71,7 @@ export function RunConsole({ run, onStop, onExit }: Props) {
         )}
       </header>
       {run ? (
-        <Terminal key={run.id} runId={run.id} onExit={onExit} />
+        <Terminal key={run.id} runId={run.id} onExit={onExit} copyReaderRef={copyReaderRef} />
       ) : (
         <div className={styles.empty}>
           <p>Output from the script you run shows up here. When it asks something, click here and type the answer.</p>

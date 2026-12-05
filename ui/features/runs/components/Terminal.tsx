@@ -12,6 +12,7 @@ import styles from "./RunConsole.module.css";
 type Props = {
   runId: string;
   onExit: (status: RunStatus, code: number | null) => void;
+  copyReaderRef?: React.MutableRefObject<(() => string) | null>;
 };
 
 // ComicK palette, nudged brighter where the dark card would swallow it.
@@ -39,9 +40,9 @@ const theme = {
 /**
  * Scripts run behind pipes, not a pseudo terminal, so this does the line
  * editing a terminal would: echo what's typed, handle backspace, send on
- * Enter. Ctrl+C stops the run.
+ * Enter. Ctrl+C copies when text is selected, otherwise stops the run.
  */
-export function Terminal({ runId, onExit }: Props) {
+export function Terminal({ runId, onExit, copyReaderRef }: Props) {
   const host = useRef<HTMLDivElement>(null);
   const exitRef = useRef(onExit);
   exitRef.current = onExit;
@@ -69,6 +70,31 @@ export function Terminal({ runId, onExit }: Props) {
       term.open(host.current);
       fit.fit();
       term.focus();
+
+      const readAll = () => {
+        const selected = term.getSelection();
+        if (selected) return selected;
+        const buf = term.buffer.active;
+        const lines: string[] = [];
+        for (let i = 0; i < buf.length; i++) {
+          const line = buf.getLine(i);
+          if (line) lines.push(line.translateToString(true));
+        }
+        while (lines.length && !lines[lines.length - 1]) lines.pop();
+        return lines.join("\n");
+      };
+      if (copyReaderRef) copyReaderRef.current = readAll;
+
+      term.attachCustomKeyEventHandler((event) => {
+        if (event.type === "keydown" && (event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "c") {
+          if (event.shiftKey || term.hasSelection()) {
+            const text = term.getSelection();
+            if (text) void navigator.clipboard?.writeText(text).catch(() => {});
+            return false;
+          }
+        }
+        return true;
+      });
 
       let line = "";
       let running = true;
@@ -117,6 +143,7 @@ export function Terminal({ runId, onExit }: Props) {
       resize.observe(host.current);
 
       cleanup = () => {
+        if (copyReaderRef) copyReaderRef.current = null;
         events.close();
         resize.disconnect();
         typing.dispose();
@@ -128,7 +155,7 @@ export function Terminal({ runId, onExit }: Props) {
       disposed = true;
       cleanup();
     };
-  }, [runId]);
+  }, [runId, copyReaderRef]);
 
-  return <div className={styles.terminal} ref={host} aria-label="Script output. Click and type to answer prompts." />;
+  return <div ref={host} className={styles.terminal} />;
 }
