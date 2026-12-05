@@ -626,20 +626,30 @@ def main():
                 f"Delete and re-upload {plural(len(replaceable), 'existing episode')} on {args.slug} to update info/previews?"
             ):
                 deleted = 0
+                stop_del = threading.Event()
+                del_500 = []
 
                 def remove_cand(cand):
+                    if stop_del.is_set():
+                        return cand, "skipped"
                     job, item, diffs = cand
                     try:
                         api.request("DELETE", f"/episode/{quote(item['hid'])}", {"reason": "Replace episode with updated metadata/preview"})
                         return cand, None
                     except ApiError as e:
+                        if e.status >= 500:
+                            del_500.append(e)
+                            if len(del_500) >= 5:
+                                stop_del.set()
                         return cand, e
 
                 with ThreadPoolExecutor(max_workers=worker_count(settings["per_second"], len(replaceable))) as pool:
                     futures = [pool.submit(remove_cand, c) for c in replaceable]
                     for count, future in enumerate(as_completed(futures), start=1):
                         (job, item, diffs), err_del = future.result()
-                        if err_del:
+                        if err_del == "skipped":
+                            (changed if diffs else same).append((job, diffs))
+                        elif err_del:
                             out.warn(f"Couldn't delete episode {job['number']} for replacement: {err_del.message}")
                             (changed if diffs else same).append((job, diffs))
                         else:
@@ -647,6 +657,8 @@ def main():
                             deleted += 1
                         out.progress(f"Removing existing {count}/{len(replaceable)}")
                 out.end_progress()
+                if stop_del.is_set():
+                    out.warn("Stopped replacement early: ComicK returned repeated 500 Internal Server Error responses on DELETE /episode/{hid}.")
                 if deleted:
                     out.step(f"Removed {plural(deleted, 'existing episode')} for re-upload")
             else:
