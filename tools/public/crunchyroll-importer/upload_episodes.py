@@ -594,8 +594,24 @@ def main():
             (changed if diffs else same).append((job, diffs))
 
     if replace_candidates:
-        replaceable = [(job, item, diffs) for job, item, diffs in replace_candidates if can_delete_episode(api, item["hid"])]
-        not_allowed = [(job, diffs) for job, item, diffs in replace_candidates if not can_delete_episode(api, item["hid"])]
+        replaceable, not_allowed = [], []
+        out.step(f"Checking delete permissions for {plural(len(replace_candidates), 'existing episode')}")
+
+        def check_cand(cand):
+            job, item, diffs = cand
+            return cand, can_delete_episode(api, item["hid"])
+
+        with ThreadPoolExecutor(max_workers=worker_count(settings["per_second"], len(replace_candidates))) as pool:
+            futures = [pool.submit(check_cand, c) for c in replace_candidates]
+            for count, future in enumerate(as_completed(futures), start=1):
+                cand, ok = future.result()
+                if ok:
+                    replaceable.append(cand)
+                else:
+                    not_allowed.append((cand[0], cand[2]))
+                out.progress(f"Checking permissions {count}/{len(replace_candidates)}")
+        out.end_progress()
+
         for job, diffs in not_allowed:
             (changed if diffs else same).append((job, diffs))
         if not_allowed:
@@ -610,14 +626,27 @@ def main():
                 f"Delete and re-upload {plural(len(replaceable), 'existing episode')} on {args.slug} to update info/previews?"
             ):
                 deleted = 0
-                for job, item, diffs in replaceable:
+
+                def remove_cand(cand):
+                    job, item, diffs = cand
                     try:
                         api.request("DELETE", f"/episode/{quote(item['hid'])}", {"reason": "Replace episode with updated metadata/preview"})
-                        pending.append(job)
-                        deleted += 1
+                        return cand, None
                     except ApiError as e:
-                        out.warn(f"Couldn't delete episode {job['number']} for replacement: {e.message}")
-                        (changed if diffs else same).append((job, diffs))
+                        return cand, e
+
+                with ThreadPoolExecutor(max_workers=worker_count(settings["per_second"], len(replaceable))) as pool:
+                    futures = [pool.submit(remove_cand, c) for c in replaceable]
+                    for count, future in enumerate(as_completed(futures), start=1):
+                        (job, item, diffs), err_del = future.result()
+                        if err_del:
+                            out.warn(f"Couldn't delete episode {job['number']} for replacement: {err_del.message}")
+                            (changed if diffs else same).append((job, diffs))
+                        else:
+                            pending.append(job)
+                            deleted += 1
+                        out.progress(f"Removing existing {count}/{len(replaceable)}")
+                out.end_progress()
                 if deleted:
                     out.step(f"Removed {plural(deleted, 'existing episode')} for re-upload")
             else:
