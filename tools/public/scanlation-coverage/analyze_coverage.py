@@ -101,20 +101,12 @@ def main():
         by_lang[lang][gname].add(norm)
         all_by_lang[lang].add(norm)
 
-    lines = [f"Scanlation Coverage Report: {title} ({slug}, hid {hid})", f"Total chapter entries: {len(chapters)}", ""]
-    out.step(f"{title}: {plural(len(chapters), 'chapter entry')} across {plural(len(by_lang), 'language')}")
+    out.step(f"{title}: {plural(len(chapters), 'chapter')} across {plural(len(by_lang), 'language')}")
 
     for lang in sorted(by_lang):
         union_wholes = {w for n in all_by_lang[lang] if (w := whole_number(n)) is not None}
         max_union = max(union_wholes) if union_wholes else None
-        min_union = min(union_wholes) if union_wholes else None
         overall_missing = sorted(set(range(1, max_union + 1)) - union_wholes) if max_union else []
-
-        lines.append(f"=== Language: {lang} ({len(all_by_lang[lang])} unique chapters) ===")
-        if overall_missing:
-            lines.append(f"  Overall missing in 1..{max_union}: {compress_numbers(overall_missing)}")
-        else:
-            lines.append(f"  Overall coverage 1..{max_union or '?'}: complete (no integer gaps)")
 
         groups = by_lang[lang]
         # Sort groups by furthest chapter reached, then count.
@@ -125,9 +117,10 @@ def main():
         )
         furthest_group, furthest_nums = ranked[0]
         furthest_max = max((whole_number(n) or 0) for n in furthest_nums)
-        out.step(f"[{lang}] {plural(len(groups), 'group')}, furthest ahead: {furthest_group} (up to ch. {furthest_max})")
-        if overall_missing:
-            out.warn(f"[{lang}] Missing across all groups (1..{max_union}): {compress_numbers(overall_missing)}")
+        status = f"missing {compress_numbers(overall_missing)}" if overall_missing else f"complete (1..{max_union or '?'})"
+        out.say()
+        out.step(f"[{lang}] {len(all_by_lang[lang])} unique chapters, {plural(len(groups), 'group')} — {status}")
+        out.say(f"  Furthest ahead: {out.bold(furthest_group)} (ch. {furthest_max})")
 
         for gname, nums in ranked:
             wholes = sorted(w for n in nums if (w := whole_number(n)) is not None)
@@ -135,19 +128,34 @@ def main():
             g_max = wholes[-1] if wholes else "?"
             missing_own = sorted(set(range(wholes[0], wholes[-1] + 1)) - set(wholes)) if wholes else []
             missing_vs_lang = sorted(union_wholes - set(wholes)) if union_wholes else []
-            out.say(f"  - {gname}: {len(nums)} chapters (range {g_min}..{g_max})")
-            out.say(f"      Missing inside own range ({g_min}..{g_max}): {compress_numbers(missing_own)}")
-            out.say(f"      Missing compared to [{lang}] total: {compress_numbers(missing_vs_lang)}")
+            if not missing_own and not missing_vs_lang:
+                summary = "Complete"
+            else:
+                parts = []
+                if missing_own:
+                    parts.append(f"gaps in {g_min}..{g_max}: {compress_numbers(missing_own)}")
+                if missing_vs_lang:
+                    parts.append(f"missing vs {lang}: {compress_numbers(missing_vs_lang)}")
+                summary = " · ".join(parts)
+            out.say(f"  • {out.bold(gname)} — {len(nums)} ch. ({g_min}..{g_max}) · {summary}")
 
-        # Overlaps: chapters covered by 2+ groups
+        # Overlaps: group by the exact set of overlapping groups and compress into ranges.
         chap_groups = defaultdict(list)
         for gname, nums in groups.items():
             for n in nums:
                 chap_groups[n].append(gname)
-        overlaps = sorted((n, gs) for n, gs in chap_groups.items() if len(gs) > 1)
-        if overlaps:
-            sample = ", ".join(f"{n} ({' / '.join(gs)})" for n, gs in overlaps[:10])
-            out.say(f"  Overlaps ({len(overlaps)} chapters): {sample}" + (" ..." if len(overlaps) > 10 else ""))
+        overlap_buckets = defaultdict(list)
+        overlap_count = 0
+        for n, gs in chap_groups.items():
+            if len(gs) > 1:
+                overlap_count += 1
+                w = whole_number(n)
+                if w is not None:
+                    overlap_buckets[" / ".join(sorted(gs))].append(w)
+        if overlap_count:
+            out.say(f"  Overlaps ({plural(overlap_count, 'chapter')}):")
+            for pair, wnums in sorted(overlap_buckets.items(), key=lambda kv: min(kv[1])):
+                out.say(f"    · ch. {compress_numbers(wnums)}: {pair}")
 
     return 0
 
