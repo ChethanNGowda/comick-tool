@@ -126,17 +126,11 @@ def main():
             wholes = sorted(w for n in nums if (w := whole_number(n)) is not None)
             g_min = wholes[0] if wholes else "?"
             g_max = wholes[-1] if wholes else "?"
-            missing_own = sorted(set(range(wholes[0], wholes[-1] + 1)) - set(wholes)) if wholes else []
-            missing_vs_lang = sorted(union_wholes - set(wholes)) if union_wholes else []
-            if not missing_own and not missing_vs_lang:
+            missing_from_total = sorted(set(range(1, max_union + 1)) - set(wholes)) if max_union and wholes else []
+            if not missing_from_total:
                 summary = "Complete"
             else:
-                parts = []
-                if missing_own:
-                    parts.append(f"gaps in {g_min}..{g_max}: {compress_numbers(missing_own)}")
-                if missing_vs_lang:
-                    parts.append(f"missing vs {lang}: {compress_numbers(missing_vs_lang)}")
-                summary = " · ".join(parts)
+                summary = f"Missing from this group (out of 1..{max_union}): {compress_numbers(missing_from_total)}"
             out.say(f"  • {out.bold(gname)} — {len(nums)} ch. ({g_min}..{g_max}) · {summary}")
 
         # Overlaps: group by the exact set of overlapping groups and compress into ranges.
