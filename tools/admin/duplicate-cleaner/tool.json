@@ -1,12 +1,12 @@
 {
   "name": "Duplicate Cleaner",
-  "summary": "Find duplicate chapters or anime episodes on ComicK, compare details side-by-side, and optionally delete duplicates.",
+  "summary": "Find duplicate chapters or anime episodes on ComicK, choose whether to keep old or new entries, and delete duplicates.",
   "scripts": [
     {
       "id": "clean",
       "file": "clean_duplicates.py",
-      "title": "Scan (and optionally delete) duplicates",
-      "summary": "Lists duplicate chapters or episodes with hid, title, group, language, and date. Enable 'Delete duplicates' to remove them.",
+      "title": "Scan and clean duplicates",
+      "summary": "Scans a comic or anime for duplicates, lists them in the console, and asks whether to keep old or new entries before deleting.",
       "needsCookie": true,
       "fields": [
         {
@@ -17,19 +17,6 @@
           "slugFrom": ["comic", "anime"],
           "placeholder": "search by title or paste a ComicK link",
           "hint": "Search for a manga, manhwa, manhua, or anime, or paste its ComicK link/slug."
-        },
-        {
-          "flag": "--type",
-          "type": "select",
-          "label": "Entry type",
-          "options": ["chapter", "episode"],
-          "hint": "Choose chapter for manga/comics or episode for anime."
-        },
-        {
-          "flag": "--delete",
-          "type": "bool",
-          "label": "Delete duplicate chapters/episodes",
-          "hint": "When off, only scans and lists duplicates in the console. When on, deletes duplicates after confirmation."
         }
       ]
     }

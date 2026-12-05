@@ -19,16 +19,14 @@ from comick_tools.console import clean, err, out, plural  # noqa: E402
 from comick_tools.env import SettingsError, comick_settings  # noqa: E402
 from comick_tools.terms import require_terms  # noqa: E402
 
-DATA_DIR = Path(__file__).resolve().parent / "data"
-
 
 def parse_args():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--slug", type=slug_from, help="comic or anime slug or link")
-    parser.add_argument("--type", choices=("chapter", "episode"), default="chapter")
+    parser.add_argument("--type", choices=("chapter", "episode"), default=None)
     parser.add_argument("--lang", default="", help="language code for chapters (blank for all)")
-    parser.add_argument("--keep", choices=("oldest", "newest"), default="oldest")
-    parser.add_argument("--delete", action="store_true", help="delete detected duplicates")
+    parser.add_argument("--keep", choices=("oldest", "newest"), default=None)
+    parser.add_argument("--delete", action="store_true", help="delete detected duplicates without asking whether to delete")
     parser.add_argument("--reason", default="Duplicate entry cleanup", help="deletion reason")
     parser.add_argument("-y", "--yes", action="store_true", help="skip delete confirmation")
     return parser.parse_args()
@@ -59,14 +57,30 @@ def format_entry(entry, kind):
     return f"hid={hid} | title={title!r} | group={group} | lang={lang} | date={dt}"
 
 
-def confirm(question):
+def ask_line(prompt):
     if not sys.stdin.isatty() and os.environ.get("COMICK_TOOLS_FORCE_TTY") != "1":
+        return None
+    sys.stdout.write(f"\n  {prompt}")
+    sys.stdout.flush()
+    return input().strip().lower()
+
+
+def ask_keep():
+    while True:
+        ans = ask_line("Keep old or new? [old/new] (default old): ")
+        if ans is None or ans == "" or ans in ("o", "old", "oldest"):
+            return "oldest"
+        if ans in ("n", "new", "newest"):
+            return "newest"
+        out.warn("Type 'old' or 'new'.")
+
+
+def confirm(question):
+    ans = ask_line(f"{question} [y/N] ")
+    if ans is None:
         err.fail("No terminal for confirmation", [("Fix", "pass --yes to delete without prompting")])
         sys.exit(1)
-    sys.stdout.write(f"\n  {question} [y/N] ")
-    sys.stdout.flush()
-    answer = input().strip().lower()
-    return answer in ("y", "yes")
+    return ans in ("y", "yes")
 
 
 def main():
@@ -83,10 +97,10 @@ def main():
         err.fail("Settings problem", [("Error", str(e))])
         return 1
 
-    kind = args.type
     api = connect(settings, user_agent="comick-tools/duplicate-cleaner")
     try:
-        comic = comic_details(api, slug, anime=(kind == "episode"))
+        comic = comic_details(api, slug, anime=(args.type == "episode"))
+        kind = args.type or ("episode" if str(comic.get("media_type") or "").lower() == "anime" else "chapter")
         hid = comic["hid"]
         title = clean(comic.get("title") or slug)
         lang_filter = args.lang.strip().lower() or None if kind == "chapter" else None
@@ -110,27 +124,24 @@ def main():
     dup_groups = [(key, items) for key, items in buckets.items() if len(items) > 1]
     dup_groups.sort(key=lambda kv: number_key(kv[0][-1]))
 
-    to_delete = []
-
     if not dup_groups:
         out.step(f"No duplicate {kind}s found in {title} ({len(entries)} scanned)")
-    else:
-        out.warn(f"Found {plural(len(dup_groups), f'duplicate {kind} group')} in {title}:")
-        for key, items in dup_groups:
-            ordered = sorted(items, key=lambda e: str(e.get("created_at") or e.get("id") or ""))
-            kept = ordered[-1] if args.keep == "newest" else ordered[0]
-            dups = [e for e in ordered if e is not kept]
-            num = key[-1]
-            out.say(f"  {kind.title()} {num}:")
-            out.say(f"    KEEP -> {format_entry(kept, kind)}")
-            for dup in dups:
-                out.say(f"    DUP  -> {format_entry(dup, kind)}")
-                to_delete.append(dup)
-
-    if not to_delete or not args.delete:
-        if to_delete:
-            out.step(f"Scan only: {plural(len(to_delete), 'duplicate')} found. Enable 'Delete duplicate chapters/episodes' to remove them.")
         return 0
+
+    keep_mode = args.keep or ask_keep()
+    to_delete = []
+
+    out.warn(f"Found {plural(len(dup_groups), f'duplicate {kind} group')} in {title} (keeping {keep_mode}):")
+    for key, items in dup_groups:
+        ordered = sorted(items, key=lambda e: str(e.get("created_at") or e.get("id") or ""))
+        kept = ordered[-1] if keep_mode == "newest" else ordered[0]
+        dups = [e for e in ordered if e is not kept]
+        num = key[-1]
+        out.say(f"  {kind.title()} {num}:")
+        out.say(f"    KEEP -> {format_entry(kept, kind)}")
+        for dup in dups:
+            out.say(f"    DUP  -> {format_entry(dup, kind)}")
+            to_delete.append(dup)
 
     allowed, refused = [], []
 
