@@ -588,7 +588,7 @@ def main():
             pending.append(job)
             continue
         diffs = differences(job, item)
-        if args.replace_missing and item.get("hid") and (diffs or (job["preview"] and item.get("has_preview") is not True)):
+        if args.replace_missing and item.get("hid") and diffs:
             replace_candidates.append((job, item, diffs))
         else:
             (changed if diffs else same).append((job, diffs))
@@ -627,7 +627,8 @@ def main():
             ):
                 deleted = 0
                 stop_del = threading.Event()
-                del_500 = []
+                del_lock = threading.Lock()
+                consecutive_500 = [0]
 
                 def remove_cand(cand):
                     if stop_del.is_set():
@@ -635,12 +636,15 @@ def main():
                     job, item, diffs = cand
                     try:
                         api.request("DELETE", f"/episode/{quote(item['hid'])}", {"reason": "Replace episode with updated metadata/preview"})
+                        with del_lock:
+                            consecutive_500[0] = 0
                         return cand, None
                     except ApiError as e:
                         if e.status >= 500:
-                            del_500.append(e)
-                            if len(del_500) >= 5:
-                                stop_del.set()
+                            with del_lock:
+                                consecutive_500[0] += 1
+                                if consecutive_500[0] >= 10:
+                                    stop_del.set()
                         return cand, e
 
                 with ThreadPoolExecutor(max_workers=worker_count(settings["per_second"], len(replaceable))) as pool:
