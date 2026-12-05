@@ -26,37 +26,10 @@
           "hint": "Choose chapter for manga/comics or episode for anime."
         },
         {
-          "flag": "--lang",
-          "type": "text",
-          "label": "Language (chapters only, optional)",
-          "placeholder": "e.g. en (leave blank for all languages)",
-          "hint": "Filter chapter scan to one language code, or leave blank for all."
-        },
-        {
-          "flag": "--keep",
-          "type": "select",
-          "label": "Which entry to keep",
-          "options": ["oldest", "newest"],
-          "hint": "Keeps either the oldest or newest upload in each duplicate group (defaults to oldest)."
-        },
-        {
           "flag": "--delete",
           "type": "bool",
           "label": "Delete duplicate chapters/episodes",
-          "hint": "When off, only scans and saves data/duplicates.txt. When on, deletes duplicates after confirmation."
-        },
-        {
-          "flag": "--reason",
-          "type": "text",
-          "label": "Deletion reason (optional)",
-          "placeholder": "Duplicate chapter/episode cleanup",
-          "hint": "Sent to ComicK when deleting duplicates."
-        },
-        {
-          "flag": "--yes",
-          "type": "bool",
-          "label": "Skip delete confirmation",
-          "hint": "Deletes duplicates without prompting in the console."
+          "hint": "When off, only scans and lists duplicates in the console. When on, deletes duplicates after confirmation."
         }
       ]
     }
