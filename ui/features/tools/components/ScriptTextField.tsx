@@ -49,7 +49,7 @@ type Props = {
 export function ScriptTextField({ field, value, onChange }: Props) {
   const length = sentLength(field, value);
   const over = overLimit(field, value);
-  const canSearch = Boolean(field.slugFrom?.length) && !field.multiline;
+  const canSearch = Boolean(field.slugFrom?.includes("comic")) && !field.multiline;
 
   const [open, setOpen] = useState(false);
   const [searching, setSearching] = useState(false);
