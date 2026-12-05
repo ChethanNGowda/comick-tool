@@ -19,17 +19,8 @@ const IMPORTERS = [
   { id: "public/kitsu-importer", label: "Kitsu Importer" },
 ] as const;
 
-const TARGET_TOOLS = new Set<string>([
-  ...IMPORTERS.map((item) => item.id),
-  "admin/episode-fixer",
-]);
-
 function isImporter(id: string): boolean {
   return IMPORTERS.some((item) => item.id === id);
-}
-
-function isTargetTool(id: string): boolean {
-  return TARGET_TOOLS.has(id);
 }
 
 function normNumber(value: string): string {
@@ -43,7 +34,7 @@ export async function GET(req: Request) {
   if (refused) return refused;
 
   const targetTool = new URL(req.url).searchParams.get("tool") ?? "";
-  if (!isTargetTool(targetTool)) {
+  if (!isImporter(targetTool)) {
     return NextResponse.json({ error: "Unknown importer tool" }, { status: 400 });
   }
 
@@ -77,7 +68,7 @@ export async function POST(req: Request) {
   const sourceTool = body?.sourceTool ?? "";
   const preferSourceTitles = body?.preferSourceTitles === true;
 
-  if (!isTargetTool(targetTool) || !isImporter(sourceTool) || targetTool === sourceTool) {
+  if (!isImporter(targetTool) || !isImporter(sourceTool) || targetTool === sourceTool) {
     return NextResponse.json({ error: "Choose a different importer to merge from" }, { status: 400 });
   }
 

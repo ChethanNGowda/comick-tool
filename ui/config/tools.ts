@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 
 
-import { Bell, BookOpen, Clapperboard, CopyMinus, Link2, type LucideIcon, SlidersHorizontal, Trash2, Wrench } from "lucide-react";
+import { Bell, BookOpen, Clapperboard, CopyMinus, type LucideIcon, Trash2, Wrench } from "lucide-react";
 import type { Tool, ToolGroup } from "@/types/tools";
 
 // Icons are picked here rather than in tool.json so the manifest stays
@@ -13,12 +13,10 @@ const icons: Record<string, LucideIcon> = {
   "public/jikan-importer": Clapperboard,
   "public/kitsu-importer": Clapperboard,
   "public/scanlation-coverage": BookOpen,
-  "public/id-mapper": Link2,
   "public/airing-watcher": Bell,
   "public/comick-comix-comparison": BookOpen,
   "admin/mass-deleter": Trash2,
   "admin/duplicate-cleaner": CopyMinus,
-  "admin/episode-fixer": SlidersHorizontal,
 };
 
 const comicToolIds = new Set([
