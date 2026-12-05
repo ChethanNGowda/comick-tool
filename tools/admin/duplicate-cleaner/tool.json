@@ -17,6 +17,13 @@
           "slugFrom": ["comic", "anime"],
           "placeholder": "search by title or paste a ComicK link",
           "hint": "Search for a manga, manhwa, manhua, or anime, or paste its ComicK link/slug."
+        },
+        {
+          "flag": "--keep",
+          "type": "select",
+          "label": "Which entry to keep",
+          "options": ["oldest", "newest"],
+          "hint": "Keep the oldest or newest upload in each duplicate group."
         }
       ]
     }
