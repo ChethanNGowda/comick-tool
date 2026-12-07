@@ -43,6 +43,35 @@ def http_json(url, method="GET", body=None):
         return json.loads(resp.read().decode("utf-8"))
 
 
+def _norm_title(text):
+    return re.sub(r"\s+", " ", re.sub(r"[^\w\s]", " ", clean(text or "").casefold())).strip()
+
+
+def title_matches(query, *candidates):
+    """Return True when at least one candidate title reasonably matches query."""
+    q_norm = _norm_title(query)
+    if not q_norm:
+        return False
+    q_tokens = set(q_norm.split())
+    for cand in candidates:
+        c_norm = _norm_title(cand)
+        if not c_norm:
+            continue
+        if q_norm == c_norm:
+            return True
+        c_tokens = set(c_norm.split())
+        if not q_tokens or not c_tokens:
+            continue
+        overlap = len(q_tokens & c_tokens)
+        if not overlap:
+            continue
+        if q_tokens <= c_tokens and overlap / len(c_tokens) >= 0.5:
+            return True
+        if overlap / len(q_tokens | c_tokens) >= 0.7:
+            return True
+    return False
+
+
 def fetch_shikimori(query, media_type):
     kind = "animes" if media_type == "ANIME" else "mangas"
     sid = None
@@ -54,10 +83,11 @@ def fetch_shikimori(query, media_type):
 
     if not sid:
         results = http_json(f"https://shikimori.one/api/{kind}?search={urllib.parse.quote(query)}&limit=5")
-        if not results:
+        matching = [r for r in (results or []) if title_matches(query, r.get("name"), r.get("russian"))]
+        if not matching:
             raise ValueError(f"No Shikimori {kind[:-1]} matched {query!r}")
-        exact = [r for r in results if clean(r.get("name")).casefold() == query.casefold()]
-        item = (exact or results)[0]
+        exact = [r for r in matching if _norm_title(r.get("name")) == _norm_title(query)]
+        item = (exact or matching)[0]
         sid = str(item["id"])
         series_title = clean(item.get("name"))
     else:
@@ -119,13 +149,15 @@ def fetch_bangumi(query, media_type):
         cid = cand.get("id")
         if not cid:
             continue
+        if not sid and not title_matches(query, cand.get("name"), cand.get("name_cn")):
+            continue
         batch = http_json(f"https://api.bgm.tv/v0/subjects/{cid}/characters")
         if batch:
             chosen = cand
             raw_chars = batch
             break
     if not chosen:
-        raise ValueError(f"Bangumi had no characters for {query!r}")
+        raise ValueError(f"Bangumi had no matching characters for {query!r}")
 
     series_title = clean(chosen.get("name_cn") or chosen.get("name"))
     chars = []
