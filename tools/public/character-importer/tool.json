@@ -1,0 +1,38 @@
+{
+  "name": "Character Importer",
+  "summary": "Fetch character names, roles, bios, and portraits for manga/manhwa/anime from AniList or Kitsu (no API key needed).",
+  "reset": { "files": ["data/characters.txt", "data/characters.json"], "folders": ["data/images"] },
+  "scripts": [
+    {
+      "id": "fetch",
+      "file": "fetch_characters.py",
+      "title": "Fetch characters",
+      "summary": "Fetches character metadata and portrait images from AniList (or Kitsu) into data/.",
+      "fields": [
+        {
+          "flag": "--query",
+          "type": "text",
+          "label": "Manga or Anime title / AniList URL",
+          "placeholder": "e.g. One Piece, Solo Leveling, or anilist.co/manga/...",
+          "hint": "Enter a manga, manhwa, manhua, or anime title, or paste an AniList URL."
+        },
+        {
+          "flag": "--media",
+          "type": "select",
+          "label": "Media type",
+          "options": ["MANGA", "ANIME"],
+          "hint": "Choose MANGA (includes manhwa/manhua) or ANIME. Defaults to MANGA."
+        },
+        {
+          "flag": "--no-images",
+          "type": "bool",
+          "label": "Skip downloading character portraits",
+          "hint": "Keep remote image URLs instead of downloading portrait images locally."
+        }
+      ]
+    }
+  ],
+  "files": [
+    { "path": "data/characters.txt", "label": "Fetched characters", "hint": "Readable summary of fetched characters, roles, bios, and portrait paths." }
+  ]
+}
