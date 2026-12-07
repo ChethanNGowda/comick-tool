@@ -1,13 +1,13 @@
 {
   "name": "Character Importer",
-  "summary": "Enter a ComicK link or slug to fetch character names, roles, and portraits from Shikimori, Bangumi, TVmaze, or local IMDb JSON.",
+  "summary": "Fetch characters for any ComicK manga/manhwa/anime and upload them directly to ComicK.",
   "reset": { "files": ["data/characters.txt", "data/characters.json", "data/input.json"], "folders": ["data/images"] },
   "scripts": [
     {
       "id": "fetch",
       "file": "fetch_characters.py",
       "title": "Fetch characters",
-      "summary": "Looks up the title from your ComicK link/slug and fetches character metadata and portraits into data/.",
+      "summary": "Looks up the title, alt titles, and linked IDs from ComicK and fetches characters + portraits into data/.",
       "needsCookie": true,
       "fields": [
         {
@@ -33,10 +33,46 @@
           "hint": "Keep remote image URLs instead of downloading portrait images locally."
         }
       ]
+    },
+    {
+      "id": "upload",
+      "file": "upload_characters.py",
+      "title": "Upload characters to ComicK",
+      "summary": "Uploads the fetched portraits and characters to ComicK (/catalog-entity-requests).",
+      "needsCookie": true,
+      "fields": [
+        {
+          "flag": "--slug",
+          "type": "text",
+          "label": "Comic or Anime (optional if already fetched)",
+          "prefix": "comick.dev/comic/",
+          "slugFrom": ["comic", "anime"],
+          "placeholder": "leave blank to use the title fetched in Step 1",
+          "hint": "Optional override for the target ComicK comic/anime."
+        },
+        {
+          "flag": "--limit",
+          "type": "text",
+          "label": "Max characters to upload (optional)",
+          "placeholder": "leave blank to upload all",
+          "hint": "For example, 10 to upload only the top 10 characters."
+        },
+        {
+          "flag": "--yes",
+          "type": "bool",
+          "label": "Skip upload confirmation",
+          "hint": "Upload without asking in the console."
+        }
+      ]
     }
   ],
   "files": [
-    { "path": "data/characters.txt", "label": "Fetched characters", "hint": "Readable summary of fetched characters, roles, and portrait paths." },
+    { "path": "data/characters.txt", "label": "Fetched characters", "hint": "Review or edit character names, descriptions, and portraits before upload." },
     { "path": "data/input.json", "label": "Local IMDb JSON (optional)", "hint": "Only needed when Source is set to imdb." }
+  ],
+  "steps": [
+    { "id": "fetch", "title": "Fetch characters", "script": "fetch", "produces": "review" },
+    { "id": "review", "title": "Review characters", "file": "data/characters.txt" },
+    { "id": "upload", "title": "Upload characters to ComicK", "script": "upload", "needs": "review" }
   ]
 }

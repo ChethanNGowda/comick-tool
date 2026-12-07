@@ -272,8 +272,16 @@ def main():
             return 1
 
         media_type = "ANIME" if str(comic.get("media_type") or "").lower() == "anime" else "MANGA"
-        query = clean(comic.get("title") or slug.replace("-", " "))
-        out.step(f"Resolved ComicK title: {query} ({media_type.lower()})")
+        md_id = str(comic.get("id") or "")
+        main_title = clean(comic.get("title") or slug.replace("-", " "))
+        alt_titles = []
+        for t in comic.get("md_titles") or []:
+            if isinstance(t, dict) and clean(t.get("title")):
+                alt_titles.append(clean(t["title"]))
+        queries = [main_title] + [t for t in alt_titles if t != main_title][:5]
+        links = comic.get("links") or {}
+        mal_id = str(links.get("mal") or "").strip() if isinstance(links, dict) else ""
+        out.step(f"Resolved ComicK title: {main_title} ({media_type.lower()}, md_id={md_id})")
 
         if source == "auto":
             order = ["shikimori", "bangumi"] + (["tvmaze"] if media_type == "ANIME" else [])
@@ -286,18 +294,30 @@ def main():
         for provider in order:
             try:
                 if provider == "shikimori":
-                    series_title, source_tag, characters = fetch_shikimori(query, media_type)
+                    for q in ([mal_id] if mal_id else []) + queries:
+                        try:
+                            series_title, source_tag, characters = fetch_shikimori(q, media_type)
+                            if characters:
+                                break
+                        except Exception:
+                            continue
                 elif provider == "bangumi":
-                    series_title, source_tag, characters = fetch_bangumi(query, media_type)
+                    for q in queries:
+                        try:
+                            series_title, source_tag, characters = fetch_bangumi(q, media_type)
+                            if characters:
+                                break
+                        except Exception:
+                            continue
                 elif provider == "tvmaze":
-                    series_title, source_tag, characters = fetch_tvmaze(query)
+                    series_title, source_tag, characters = fetch_tvmaze(main_title)
                 if characters:
                     break
             except Exception as e:
                 errors.append((provider, str(e)))
 
         if not characters:
-            err.fail(f"Could not fetch characters for {query!r}", errors)
+            err.fail(f"Could not fetch characters for {main_title!r}", errors)
             return 1
 
     images_dir = args.output.parent / "images"
@@ -332,7 +352,14 @@ def main():
     args.output.parent.mkdir(parents=True, exist_ok=True)
     args.output.write_text("\n\n".join(blocks) + "\n", encoding="utf-8", newline="\n")
     json_path = args.output.with_suffix(".json")
-    json_path.write_text(json.dumps({"series": series_title, "source": source_tag, "characters": characters}, indent=2, ensure_ascii=False), encoding="utf-8", newline="\n")
+    json_payload = {
+        "series": series_title,
+        "slug": locals().get("slug", ""),
+        "md_id": locals().get("md_id", ""),
+        "source": source_tag,
+        "characters": characters,
+    }
+    json_path.write_text(json.dumps(json_payload, indent=2, ensure_ascii=False), encoding="utf-8", newline="\n")
 
     out.step(f"Fetched {plural(len(characters), 'character')} for {series_title} ({source_tag})")
     if args.images:
