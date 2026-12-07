@@ -10,7 +10,6 @@ const icons: Record<string, LucideIcon> = {
   "public/crunchyroll-importer": Clapperboard,
   "public/tvmaze-importer": Clapperboard,
   "public/imdb-importer": Clapperboard,
-  "public/jikan-importer": Clapperboard,
   "public/kitsu-importer": Clapperboard,
   "public/scanlation-coverage": BookOpen,
   "public/character-importer": Users,

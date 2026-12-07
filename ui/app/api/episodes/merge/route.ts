@@ -15,7 +15,6 @@ const IMPORTERS = [
   { id: "public/crunchyroll-importer", label: "Crunchyroll Importer" },
   { id: "public/tvmaze-importer", label: "TVmaze Importer" },
   { id: "public/imdb-importer", label: "IMDb Importer" },
-  { id: "public/jikan-importer", label: "Jikan (MAL) Importer" },
   { id: "public/kitsu-importer", label: "Kitsu Importer" },
 ] as const;
 

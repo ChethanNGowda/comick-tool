@@ -1,5 +1,9 @@
 # Character Importer
 
-Fetches character names, roles (`MAIN` / `SUPPORTING` / `BACKGROUND`), descriptions, and portrait images for any **manga, manhwa, manhua, or anime** from **AniList** (with **Kitsu** fallback). No API key is required.
+Fetches character names, roles, and portrait images for **manga, manhwa, manhua, and anime** from:
+- **Shikimori** (`shikimori.one/api`) — manga, manhwa, manhua, and anime
+- **Bangumi** (`api.bgm.tv/v0`) — manga, manhua, manhwa, and anime
+- **TVmaze** (`api.tvmaze.com`) — TV/anime cast & character portraits
+- **IMDb (local JSON)** — reads `data/input.json` if you supply a local IMDb `pageProps` JSON
 
-> **Note:** ComicK's character-submission API endpoint is not yet configured in ComicK Tools. This tool fetches and prepares the character data locally (`data/characters.json` and `data/images/`) so you can inspect what's available to import.
+No API keys are required.
