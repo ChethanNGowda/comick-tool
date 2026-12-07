@@ -1,20 +1,23 @@
 {
   "name": "Character Importer",
-  "summary": "Fetch character names, roles, and portraits for manga/manhwa/manhua/anime from Shikimori, Bangumi, TVmaze, or local IMDb JSON.",
+  "summary": "Enter a ComicK link or slug to fetch character names, roles, and portraits from Shikimori, Bangumi, TVmaze, or local IMDb JSON.",
   "reset": { "files": ["data/characters.txt", "data/characters.json", "data/input.json"], "folders": ["data/images"] },
   "scripts": [
     {
       "id": "fetch",
       "file": "fetch_characters.py",
       "title": "Fetch characters",
-      "summary": "Fetches character metadata and portrait images into data/.",
+      "summary": "Looks up the title from your ComicK link/slug and fetches character metadata and portraits into data/.",
+      "needsCookie": true,
       "fields": [
         {
-          "flag": "--query",
+          "flag": "--slug",
           "type": "text",
-          "label": "Title, ID, or URL (leave blank for local IMDb JSON)",
-          "placeholder": "e.g. Solo Leveling, One Piece, or Shikimori/Bangumi/TVmaze URL",
-          "hint": "Enter a manga, manhwa, manhua, or anime title, or paste a source URL."
+          "label": "Comic or Anime",
+          "prefix": "comick.dev/comic/",
+          "slugFrom": ["comic", "anime"],
+          "placeholder": "search by title or paste a ComicK link",
+          "hint": "Paste a comick.dev/comic/... or comick.dev/anime/... link, or search by title."
         },
         {
           "flag": "--source",
@@ -22,13 +25,6 @@
           "label": "Source",
           "options": ["auto", "shikimori", "bangumi", "tvmaze", "imdb"],
           "hint": "auto tries Shikimori then Bangumi (and TVmaze for anime). imdb reads data/input.json."
-        },
-        {
-          "flag": "--media",
-          "type": "select",
-          "label": "Media type",
-          "options": ["MANGA", "ANIME"],
-          "hint": "Choose MANGA (includes manhwa/manhua) or ANIME."
         },
         {
           "flag": "--no-images",

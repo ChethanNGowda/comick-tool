@@ -15,7 +15,10 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[3]
 sys.path.insert(0, str(ROOT / "lib"))
+from comick_tools.api import ApiError, comic_details, connect, slug_from  # noqa: E402
 from comick_tools.console import clean, err, out, plural  # noqa: E402
+from comick_tools.env import SettingsError, comick_settings  # noqa: E402
+from comick_tools.terms import require_terms  # noqa: E402
 
 DATA_DIR = Path(__file__).resolve().parent / "data"
 TIMEOUT = 20
@@ -236,16 +239,14 @@ def download_image(url, stem, folder):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--query", default="", help="Title, ID, or URL")
+    parser.add_argument("--slug", type=slug_from, default="", help="ComicK comic/anime link or slug")
     parser.add_argument("--source", choices=("auto", "shikimori", "bangumi", "tvmaze", "imdb"), default="auto")
-    parser.add_argument("--media", choices=("MANGA", "ANIME"), default="MANGA")
     parser.add_argument("--no-images", dest="images", action="store_false")
     parser.add_argument("--input", type=Path, default=DATA_DIR / "input.json")
     parser.add_argument("-o", "--output", type=Path, default=DATA_DIR / "characters.txt")
     args = parser.parse_args()
 
     source = args.source
-    query = args.query.strip()
     if source == "imdb":
         try:
             series_title, source_tag, characters = fetch_imdb_local(args.input)
@@ -253,21 +254,29 @@ def main():
             err.fail("IMDb local character import failed", [("Error", str(e))])
             return 1
     else:
-        if not query:
-            query = input("Manga or anime title / URL: ").strip()
-        if not query:
-            err.fail("A title or URL is required.")
+        require_terms()
+        slug = args.slug or slug_from(input("ComicK comic/anime link or slug: ").strip())
+        if not slug:
+            err.fail("A ComicK link or slug is required.")
             return 1
 
+        try:
+            settings = comick_settings()
+            api = connect(settings, user_agent="comick-tools/character-importer")
+            comic = comic_details(api, slug)
+        except SettingsError as e:
+            err.fail("Settings problem", [("Error", str(e))])
+            return 1
+        except ApiError as e:
+            err.fail("Could not look up title on ComicK", [(slug, e.message)])
+            return 1
+
+        media_type = "ANIME" if str(comic.get("media_type") or "").lower() == "anime" else "MANGA"
+        query = clean(comic.get("title") or slug.replace("-", " "))
+        out.step(f"Resolved ComicK title: {query} ({media_type.lower()})")
+
         if source == "auto":
-            if "shikimori.one" in query:
-                order = ["shikimori"]
-            elif "bgm.tv" in query or "bangumi.tv" in query:
-                order = ["bangumi"]
-            elif "tvmaze.com" in query:
-                order = ["tvmaze"]
-            else:
-                order = ["shikimori", "bangumi"] + (["tvmaze"] if args.media == "ANIME" else [])
+            order = ["shikimori", "bangumi"] + (["tvmaze"] if media_type == "ANIME" else [])
         else:
             order = [source]
 
@@ -277,9 +286,9 @@ def main():
         for provider in order:
             try:
                 if provider == "shikimori":
-                    series_title, source_tag, characters = fetch_shikimori(query, args.media)
+                    series_title, source_tag, characters = fetch_shikimori(query, media_type)
                 elif provider == "bangumi":
-                    series_title, source_tag, characters = fetch_bangumi(query, args.media)
+                    series_title, source_tag, characters = fetch_bangumi(query, media_type)
                 elif provider == "tvmaze":
                     series_title, source_tag, characters = fetch_tvmaze(query)
                 if characters:
