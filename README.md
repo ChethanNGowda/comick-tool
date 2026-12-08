@@ -31,6 +31,8 @@ ComicK Tools does the repetitive part for you. You give it the information once,
 | Tool | Who can use it | What it does |
 | --- | --- | --- |
 | [**Crunchyroll Importer**](tools/public/crunchyroll-importer/README.md) | Anyone with a ComicK account | Turns a season from Crunchyroll into ComicK episodes, with titles, dates, durations and preview images. |
+| [**AniList Character Importer**](tools/public/character-importer/README.md) | Anyone with a ComicK account | Finds a ComicK manga title, fetches matching characters from AniList, lets you review/number/edit characters (with tags as aliases and bulk local portrait matching), and submits requests by all, limit, name, or number. |
+| [**Anime-Planet HTML Character Importer**](tools/public/animeplanet-character-importer/README.md) | Anyone with a ComicK account | Imports numbered characters from a saved Anime-Planet manga page HTML, supports bulk matching browser-saved `*_files` portraits, edits tags/aliases one per line, and submits requests by all, limit, or number. |
 | [**TVmaze Importer**](tools/public/tvmaze-importer/README.md) | Anyone with a ComicK account | Finds a TV series through TVmaze's public JSON API and prepares episode metadata and cached previews for review and ComicK upload. |
 | [**IMDb Metadata Importer**](tools/public/imdb-importer/README.md) | Anyone with a ComicK account | Reviews locally supplied IMDb episode JSON and uploads metadata; image data is ignored. |
 | [**ComicK ↔ Comix Comparison**](tools/public/comick-comix-comparison/README.md) | Anyone with a ComicK account and local Comix export | Compares ComicK chapters with a local Comix export without changing either platform. No Comix API integration is configured. |

@@ -75,9 +75,12 @@ export async function POST(req: Request) {
   const rel = String(form.get("path") ?? "");
   const replace = form.get("replace") === "true";
   const file = form.get("file");
+  const episodeImage = /^data\/images\/episode-[1-9]\d*\.(?:png|jpe?g|webp|gif|avif)$/i.test(rel);
+  const characterTool = tool === "public/character-importer" || tool === "public/animeplanet-character-importer";
+  const characterImage = characterTool && /^data\/images\/char-[1-9]\d*\.(?:png|jpe?g|webp|gif|avif)$/i.test(rel);
 
-  if (!/^data\/images\/episode-[1-9]\d*\.(?:png|jpe?g|webp|gif|avif)$/i.test(rel)) {
-    return NextResponse.json({ error: "Invalid episode image destination" }, { status: 400 });
+  if (!episodeImage && !characterImage) {
+    return NextResponse.json({ error: "Invalid preview image destination" }, { status: 400 });
   }
 
   if (!(file instanceof File)) {

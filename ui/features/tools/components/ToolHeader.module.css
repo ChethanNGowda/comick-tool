@@ -5,7 +5,19 @@
   display: flex;
   align-items: flex-start;
   gap: 1rem;
+  padding: 1.125rem 1.25rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background: var(--surface);
   view-transition-name: tool-header;
+}
+
+.border-primary {
+  border-left: 3px solid var(--primary);
+}
+
+.border-destructive {
+  border-left: 3px solid var(--destructive);
 }
 
 .text {
@@ -19,7 +31,6 @@
   gap: 0.5rem;
 }
 
-/* On a phone the button drops under the title instead of squeezing it. */
 @media (max-width: 640px) {
   .header {
     flex-wrap: wrap;
@@ -32,45 +43,64 @@
 .icon {
   display: grid;
   place-items: center;
-  width: 3rem;
-  height: 3rem;
+  width: 2.5rem;
+  height: 2.5rem;
   flex: none;
-  border-radius: var(--radius-lg);
+  border-radius: var(--radius-sm);
   border: 1px solid var(--border);
-  background: var(--surface-raised);
+  background: var(--background);
 }
 
 .icon.primary {
-  color: var(--primary);
+  color: var(--link);
 }
 
 .icon.destructive {
   color: var(--destructive);
 }
 
-.title {
-  font-size: 1.875rem;
+.eyebrow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+  margin-bottom: 0.375rem;
+}
+
+.badge {
+  padding: 0.125rem 0.4375rem;
+  border: 1px solid var(--border);
+  border-radius: 3px;
+  background: var(--background);
+  font-family: var(--font-mono);
+  font-size: 0.625rem;
   font-weight: 700;
-  line-height: 1.15;
+  letter-spacing: 0.06em;
+}
+
+.badge.primary {
+  color: var(--link);
+}
+
+.badge.destructive {
+  color: var(--destructive);
+}
+
+.audience {
+  font-size: 0.75rem;
+  color: var(--muted-foreground);
+}
+
+.title {
+  font-size: 1.5rem;
+  font-weight: 700;
+  line-height: 1.2;
   letter-spacing: -0.02em;
 }
 
 .summary {
   margin: 0.375rem 0 0;
-  max-width: 60ch;
+  max-width: 64ch;
+  font-size: 0.875rem;
   color: var(--muted-foreground);
-}
-
-.audience {
-  margin: 0.5rem 0 0;
-  font-size: 0.8125rem;
-  font-weight: 600;
-}
-
-.audience.primary {
-  color: var(--link);
-}
-
-.audience.destructive {
-  color: var(--destructive);
 }

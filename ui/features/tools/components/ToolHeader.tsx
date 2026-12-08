@@ -12,14 +12,17 @@ export function ToolHeader({ tool, actions }: { tool: Tool; actions?: ReactNode 
   const Icon = toolIcon(tool.id);
   const group = groups[tool.group];
   return (
-    <header className={styles.header}>
+    <header className={cn(styles.header, styles[`border-${group.tone}`])}>
       <span className={cn(styles.icon, styles[group.tone])} aria-hidden>
-        <Icon size={22} />
+        <Icon size={20} />
       </span>
       <div className={styles.text}>
+        <div className={styles.eyebrow}>
+          <span className={cn(styles.badge, styles[group.tone])}>{tool.group === "admin" ? "ADMIN" : "TOOL"}</span>
+          <span className={styles.audience}>{group.note}</span>
+        </div>
         <h1 className={styles.title}>{tool.name}</h1>
         <p className={styles.summary}>{tool.summary}</p>
-        <p className={cn(styles.audience, styles[group.tone])}>{group.note}</p>
       </div>
       {actions && <div className={styles.actions}>{actions}</div>}
     </header>

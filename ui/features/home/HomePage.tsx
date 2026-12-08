@@ -3,7 +3,7 @@
 
 import type { CSSProperties } from "react";
 import Link from "next/link";
-import { ArrowRight } from "lucide-react";
+import { ArrowRight, Settings } from "lucide-react";
 import { TopBar } from "@/components/organisms/TopBar";
 import { AppShell } from "@/components/templates/AppShell";
 import { site } from "@/config/site";
@@ -31,14 +31,13 @@ type Props = {
   today: string;
 };
 
-/** Order in the entrance, so blocks settle in one after another. */
 const order = (i: number) => ({ "--i": i }) as CSSProperties;
 
 export function HomePage({ tools, version, runCount, commitCount, days, changelog, today }: Props) {
   const stats = [
     { label: "Tools", value: tools.length.toLocaleString("en-US") },
-    { label: "Runs here", value: runCount.toLocaleString("en-US") },
-    { label: "Commits", value: commitCount === null ? "Unknown" : commitCount.toLocaleString("en-US") },
+    { label: "Runs", value: runCount.toLocaleString("en-US") },
+    { label: "Commits", value: commitCount === null ? "—" : commitCount.toLocaleString("en-US") },
     { label: "Version", value: `v${version}` },
   ];
 
@@ -50,6 +49,9 @@ export function HomePage({ tools, version, runCount, commitCount, days, changelo
           subtitle={site.tagline}
           middle={
             <>
+              <a href="#tools" className={styles.navLink}>
+                Tools
+              </a>
               <a href="#activity" className={styles.navLink}>
                 Activity
               </a>
@@ -63,29 +65,52 @@ export function HomePage({ tools, version, runCount, commitCount, days, changelo
       }
       sidebar={<ToolNav tools={tools} active="home" />}
     >
-      <div className={styles.columns}>
-        <div className={styles.column}>
-          <section className={cn(styles.intro, styles.reveal)} style={order(0)}>
-            <h1 className={styles.title}>ComicK Tools</h1>
+      <div className={styles.page}>
+        <section className={cn(styles.hero, styles.reveal)} style={order(0)}>
+          <div className={styles.intro}>
+            <span className={styles.eyebrow}>LOCAL WORKSPACE · V{version}</span>
+            <h1 className={styles.title}>ComicK Studio</h1>
             <p className={styles.lead}>
-              Scripts for getting things onto ComicK and tidying them up, with this page to run them from. Everything runs on your own computer,
-              and your session cookie never leaves it.
+              Bulk importers, character tools, and moderation utilities run directly on your machine with your own ComicK session cookie.
             </p>
             <div className={styles.actions}>
               <Link href="/tools" className={cn(styles.button, styles.primaryButton)}>
-                Open the tools <ArrowRight size={15} aria-hidden className={styles.nudge} />
+                Open Workbench <ArrowRight size={15} aria-hidden className={styles.nudge} />
+              </Link>
+              <Link href="/settings" className={styles.button}>
+                <Settings size={15} aria-hidden /> Settings & Cookie
               </Link>
             </div>
-          </section>
+          </div>
 
-          {sections.map((section) => {
+          <div className={styles.heroSide}>
+            <AccountCard />
+            <dl className={styles.stats}>
+              {stats.map((s) => (
+                <div key={s.label} className={styles.stat}>
+                  <dt>{s.label}</dt>
+                  <dd>{s.value}</dd>
+                </div>
+              ))}
+            </dl>
+          </div>
+        </section>
+
+        <Onboarding />
+
+        <div id="tools" className={styles.directory}>
+          {sections.map((section, idx) => {
             const list = tools.filter((t) => toolSection(t) === section.id);
             if (!list.length) return null;
             return (
-              <section key={section.id} className={cn(styles.section, styles.reveal)} style={order(2)} aria-labelledby={`tools-${section.id}`}>
-                <h2 id={`tools-${section.id}`} className={styles.heading}>
-                  {section.title}
-                </h2>
+              <section key={section.id} className={cn(styles.section, styles.reveal)} style={order(idx + 1)} aria-labelledby={`tools-${section.id}`}>
+                <div className={styles.sectionHeader}>
+                  <span className={styles.sectionIndex}>0{idx + 1}</span>
+                  <h2 id={`tools-${section.id}`} className={styles.heading}>
+                    {section.title}
+                  </h2>
+                  <span className={styles.sectionNote}>{section.note}</span>
+                </div>
                 <ul className={styles.tools}>
                   {list.map((tool) => {
                     const Icon = toolIcon(tool.id);
@@ -94,15 +119,14 @@ export function HomePage({ tools, version, runCount, commitCount, days, changelo
                       <li key={tool.id}>
                         <Link href={`/tools/${tool.id}`} className={styles.tool}>
                           <span className={cn(styles.toolIcon, styles[`tone-${group.tone}`])} aria-hidden>
-                            <Icon size={20} />
+                            <Icon size={18} />
                           </span>
                           <span className={styles.toolText}>
                             <span className={styles.toolName}>{tool.name}</span>
                             <span className={styles.toolSummary}>{tool.summary}</span>
-                            <span className={cn(styles.audience, styles[`tone-${group.tone}`])}>{section.note}</span>
                             {tool.group === "admin" && <AdminLockMark />}
                           </span>
-                          <ArrowRight size={16} aria-hidden className={styles.toolArrow} />
+                          <ArrowRight size={15} aria-hidden className={styles.toolArrow} />
                         </Link>
                       </li>
                     );
@@ -111,65 +135,51 @@ export function HomePage({ tools, version, runCount, commitCount, days, changelo
               </section>
             );
           })}
-
         </div>
 
-        <div className={styles.column}>
-          <AccountCard className={styles.reveal} />
-          <Onboarding />
-
-          <dl className={cn(styles.stats, styles.reveal)} style={order(1)}>
-            {stats.map((s) => (
-              <div key={s.label} className={styles.stat}>
-                <dt>{s.label}</dt>
-                <dd>{s.value}</dd>
+        {days && (
+          <section id="activity" className={cn(styles.section, styles.reveal)} style={order(4)} aria-labelledby="activity-heading">
+            <div className={styles.sectionHeader}>
+              <span className={styles.sectionIndex}>04</span>
+              <h2 id="activity-heading" className={styles.heading}>
+                Activity
+              </h2>
+            </div>
+            <div className={styles.charts}>
+              <div className={styles.panel}>
+                <h3 className={styles.panelTitle}>Commits over the last year</h3>
+                <ContributionCalendar days={days} today={today} />
               </div>
-            ))}
-          </dl>
-        </div>
+              <div className={styles.panel}>
+                <h3 className={styles.panelTitle}>Commits a day, last 30 days</h3>
+                <DailyBars days={days} today={today} />
+              </div>
+            </div>
+          </section>
+        )}
+
+        {changelog && changelog.length > 0 && (
+          <section id="changelog" className={cn(styles.section, styles.reveal)} style={order(5)} aria-labelledby="changelog-heading">
+            <div className={styles.sectionHeader}>
+              <span className={styles.sectionIndex}>05</span>
+              <h2 id="changelog-heading" className={styles.heading}>
+                Changelog
+              </h2>
+            </div>
+            <Changelog releases={changelog} />
+          </section>
+        )}
+
+        <footer className={styles.footer}>
+          <span>
+            ComicK Tools v{version}. Free software under the{" "}
+            <a href="https://www.gnu.org/licenses/gpl-3.0.html" target="_blank" rel="noreferrer">
+              GNU GPL v3
+            </a>
+            .
+          </span>
+        </footer>
       </div>
-
-      {days && (
-        <section id="activity" className={cn(styles.section, styles.wide, styles.reveal)} style={order(3)} aria-labelledby="activity-heading">
-          <h2 id="activity-heading" className={styles.heading}>
-            Activity
-          </h2>
-          <div className={styles.charts}>
-            <div className={styles.panel}>
-              <h3 className={styles.panelTitle}>Commits over the last year</h3>
-              <ContributionCalendar days={days} today={today} />
-            </div>
-            <div className={styles.panel}>
-              <h3 className={styles.panelTitle}>Commits a day, last 30 days</h3>
-              <DailyBars days={days} today={today} />
-            </div>
-          </div>
-        </section>
-      )}
-
-      {changelog && changelog.length > 0 && (
-        <section id="changelog" className={cn(styles.section, styles.changelog, styles.reveal)} style={order(4)} aria-labelledby="changelog-heading">
-          <h2 id="changelog-heading" className={styles.heading}>
-            Changelog
-          </h2>
-          <Changelog releases={changelog} />
-        </section>
-      )}
-
-      <footer className={styles.footer}>
-        <span>
-          ComicK Tools v{version}. Copyright (C) 2026 {site.author.name}. Free software under the{" "}
-          <a href="https://www.gnu.org/licenses/gpl-3.0.html" target="_blank" rel="noreferrer">
-            GNU GPL v3
-          </a>
-          .
-        </span>
-        <span className={styles.footerLinks}>
-          <Link href="/legal/terms">Terms</Link>
-          <Link href="/legal/privacy">Privacy</Link>
-          <Link href="/legal/packages">Open source</Link>
-        </span>
-      </footer>
     </AppShell>
   );
 }

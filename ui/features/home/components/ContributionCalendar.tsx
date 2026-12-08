@@ -20,7 +20,7 @@ const WEEKS = 53;
 
 // One hue, brighter for more, so it reads as magnitude on the dark card.
 // Level 0 is a step off the card so empty days still show the grid.
-const LEVELS = ["#1b242e", "#173a3c", "#216b6a", "#2d9993", "#5dd1c8"];
+const LEVELS = ["#1f2937", "#374151", "#6b7280", "#9ca3af", "#f3f4f6"];
 
 const fromKey = (key: string) => new Date(`${key}T00:00:00Z`);
 const toKey = (date: Date) => date.toISOString().slice(0, 10);

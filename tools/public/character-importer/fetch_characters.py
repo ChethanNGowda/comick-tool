@@ -1,13 +1,17 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: GPL-3.0-only
 
-"""Fetch character metadata and portraits from Shikimori, Bangumi, TVmaze, or local IMDb JSON."""
+"""Fetch manga character metadata from AniList or a saved Anime-Planet page."""
 
 import argparse
+from difflib import SequenceMatcher
+from html.parser import HTMLParser
 import json
 import os
 import re
 import sys
+import time
+import urllib.error
 import urllib.parse
 import urllib.request
 from concurrent.futures import ThreadPoolExecutor, as_completed
@@ -48,7 +52,7 @@ def _norm_title(text):
 
 
 def title_matches(query, *candidates):
-    """Return True when at least one candidate title reasonably matches query."""
+    """Reject weak keyword-search results while allowing close title variants."""
     q_norm = _norm_title(query)
     if not q_norm:
         return False
@@ -60,207 +64,327 @@ def title_matches(query, *candidates):
         if q_norm == c_norm:
             return True
         c_tokens = set(c_norm.split())
-        if not q_tokens or not c_tokens:
+        if len(q_tokens) < 2 or len(c_tokens) < 2:
             continue
         overlap = len(q_tokens & c_tokens)
-        if not overlap:
+        if overlap < 2:
             continue
-        if q_tokens <= c_tokens and overlap / len(c_tokens) >= 0.5:
+        coverage = overlap / max(len(q_tokens), len(c_tokens))
+        shared_ratio = overlap / min(len(q_tokens), len(c_tokens))
+        if shared_ratio >= 0.9 and coverage >= 0.7:
             return True
-        if overlap / len(q_tokens | c_tokens) >= 0.7:
+        if SequenceMatcher(None, q_norm, c_norm).ratio() >= 0.88:
             return True
     return False
 
 
-def fetch_shikimori(query, media_type):
-    kind = "animes" if media_type == "ANIME" else "mangas"
+def fetch_anilist(query):
     sid = None
-    if m := re.search(r"shikimori\.one/(animes|mangas)/[a-z]?(\d+)", query, re.I):
-        kind = m.group(1).lower()
-        sid = m.group(2)
-    elif query.isdecimal():
-        sid = query
-
-    if not sid:
-        results = http_json(f"https://shikimori.one/api/{kind}?search={urllib.parse.quote(query)}&limit=5")
-        matching = [r for r in (results or []) if title_matches(query, r.get("name"), r.get("russian"))]
-        if not matching:
-            raise ValueError(f"No Shikimori {kind[:-1]} matched {query!r}")
-        exact = [r for r in matching if _norm_title(r.get("name")) == _norm_title(query)]
-        item = (exact or matching)[0]
-        sid = str(item["id"])
-        series_title = clean(item.get("name"))
-    else:
-        item = http_json(f"https://shikimori.one/api/{kind}/{sid}")
-        series_title = clean(item.get("name"))
-
-    roles = http_json(f"https://shikimori.one/api/{kind}/{sid}/roles")
-    chars = []
-    for entry in roles:
-        c = entry.get("character")
-        if not isinstance(c, dict) or not c.get("name"):
-            continue
-        img = (c.get("image") or {}).get("original") or (c.get("image") or {}).get("preview") or ""
-        if img.startswith("/"):
-            img = "https://shikimori.one" + img
-        if "missing_" in img:
-            img = ""
-        role_list = entry.get("roles") or ["Supporting"]
-        role = "main" if any(r.lower() == "main" for r in role_list) else "supporting"
-        url = c.get("url") or ""
-        if url.startswith("/"):
-            url = "https://shikimori.one" + url
-        chars.append({
-            "name": clean(c.get("name")),
-            "native": clean(c.get("russian") or ""),
-            "role": role,
-            "image_url": img,
-            "source": url,
-        })
-    return series_title, f"Shikimori {kind[:-1]} {sid}", chars
-
-
-def fetch_bangumi(query, media_type):
-    type_id = 2 if media_type == "ANIME" else 1
-    sid = None
-    series_title = query
-    if m := re.search(r"(?:bgm\.tv|bangumi\.tv)/subject/(\d+)", query, re.I):
+    if m := re.search(r"anilist\.(?:co|org)/manga/(\d+)", query, re.I):
         sid = m.group(1)
     elif query.isdecimal():
         sid = query
 
-    candidates = []
-    if sid:
-        subj = http_json(f"https://api.bgm.tv/v0/subjects/{sid}")
-        candidates = [subj]
-    else:
-        res = http_json(
-            "https://api.bgm.tv/v0/search/subjects",
+    def graphql(payload):
+        return http_json(
+            "https://graphql.anilist.co",
             method="POST",
-            body={"keyword": query, "filter": {"type": [type_id]}},
-        )
-        candidates = (res.get("data") or [])[:5]
-        if not candidates:
-            raise ValueError(f"No Bangumi subject matched {query!r}")
-
-    chosen = None
-    raw_chars = []
-    for cand in candidates:
-        cid = cand.get("id")
-        if not cid:
-            continue
-        if not sid and not title_matches(query, cand.get("name"), cand.get("name_cn")):
-            continue
-        batch = http_json(f"https://api.bgm.tv/v0/subjects/{cid}/characters")
-        if batch:
-            chosen = cand
-            raw_chars = batch
-            break
-    if not chosen:
-        raise ValueError(f"Bangumi had no matching characters for {query!r}")
-
-    series_title = clean(chosen.get("name_cn") or chosen.get("name"))
-    chars = []
-    for c in raw_chars:
-        if not isinstance(c, dict) or not c.get("name"):
-            continue
-        imgs = c.get("images") or {}
-        img = imgs.get("large") or imgs.get("medium") or imgs.get("grid") or ""
-        rel = clean(c.get("relation") or "")
-        role = "main" if "主" in rel or "main" in rel.lower() else "supporting"
-        chars.append({
-            "name": clean(c.get("name")),
-            "native": "",
-            "role": role,
-            "image_url": img,
-            "source": f"https://bgm.tv/character/{c['id']}" if c.get("id") else "",
-        })
-    return series_title, f"Bangumi {chosen['id']}", chars
-
-
-def fetch_tvmaze(query):
-    sid = None
-    if m := re.search(r"tvmaze\.com/shows/(\d+)", query, re.I):
-        sid = m.group(1)
-    elif query.isdecimal():
-        sid = query
+            body=payload,
+        ).get("data") or {}
 
     if sid:
-        show = http_json(f"https://api.tvmaze.com/shows/{sid}?embed=cast")
+        media_query = """
+        query($id: Int!) {
+          Media(id: $id, type: MANGA) {
+            id
+            title { romaji english native }
+            characters(page: 1, perPage: 50) {
+              pageInfo { hasNextPage }
+              nodes {
+                id
+                name { full native }
+                image { large }
+                siteUrl
+              }
+            }
+          }
+        }
+        """
+        media = (graphql({"query": media_query, "variables": {"id": int(sid)}}).get("Media") or {})
     else:
-        show = http_json(f"https://api.tvmaze.com/singlesearch/shows?q={urllib.parse.quote(query)}&embed=cast")
-    if not isinstance(show, dict) or not show.get("id"):
-        raise ValueError(f"No TVmaze show matched {query!r}")
+        search_query = """
+        query($search: String!) {
+          Media(search: $search, type: MANGA) {
+            id
+            title { romaji english native }
+            characters(page: 1, perPage: 50) {
+              pageInfo { hasNextPage }
+              nodes {
+                id
+                name { full native }
+                image { large }
+                siteUrl
+              }
+            }
+          }
+        }
+        """
+        media = (graphql({"query": search_query, "variables": {"search": query}}).get("Media") or {})
+        title = media.get("title") or {}
+        if not media or not title_matches(query, title.get("romaji"), title.get("english"), title.get("native")):
+            raise ValueError(f"No AniList manga title matched {query!r}")
 
-    series_title = clean(show.get("name"))
-    cast = ((show.get("_embedded") or {}).get("cast")) or []
-    if not cast:
-        raise ValueError(f"TVmaze had no cast/characters for {series_title}")
+    if not media:
+        raise ValueError(f"No AniList manga matched {query!r}")
+    title = media.get("title") or {}
+    series_title = clean(title.get("english") or title.get("romaji") or title.get("native") or query)
 
     chars = []
-    seen = set()
-    for entry in cast:
-        ch = entry.get("character") or {}
-        person = entry.get("person") or {}
-        name = clean(ch.get("name"))
-        if not name or name.lower() in seen:
-            continue
-        seen.add(name.lower())
-        img = (ch.get("image") or {}).get("original") or (ch.get("image") or {}).get("medium") or ""
-        va = clean(person.get("name"))
-        chars.append({
-            "name": name,
-            "native": f"Voice: {va}" if va else "",
-            "role": "main" if len(chars) < 5 else "supporting",
-            "image_url": img,
-            "source": ch.get("url") or "",
-        })
-    return series_title, f"TVmaze {show['id']}", chars
+    seen_pages = set()
+    page = 1
+    while page <= 100:
+        if page == 1:
+            raw_chars = (((media.get("characters") or {}).get("nodes")) or [])
+            has_next = ((media.get("characters") or {}).get("pageInfo") or {}).get("hasNextPage")
+        else:
+            page_query = """
+            query($id: Int!, $page: Int!) {
+              Media(id: $id, type: MANGA) {
+                characters(page: $page, perPage: 50) {
+                  pageInfo { hasNextPage }
+                  nodes {
+                    id
+                    name { full native }
+                    image { large }
+                    siteUrl
+                  }
+                }
+              }
+            }
+            """
+            next_media = (graphql({"query": page_query, "variables": {"id": int(media["id"]), "page": page}}).get("Media") or {})
+            character_data = next_media.get("characters") or {}
+            raw_chars = character_data.get("nodes") or []
+            has_next = (character_data.get("pageInfo") or {}).get("hasNextPage")
 
-
-def fetch_imdb_local(input_path):
-    if not input_path.is_file():
-        raise ValueError(f"Paste an IMDb pageProps JSON into {input_path} first.")
-    payload = json.loads(input_path.read_text(encoding="utf-8-sig"))
-    page = payload.get("pageProps") or {}
-    content = page.get("contentData") or {}
-    entity = content.get("entityMetadata") or (content.get("data") or {}).get("title") or {}
-    series_title = clean((entity.get("titleText") or {}).get("text") or "IMDb Title")
-    cast_groups = entity.get("castV2") or []
-    chars = []
-    for group in cast_groups:
-        for credit in (group.get("credits") or []):
-            name_obj = credit.get("name") or {}
-            actor = clean((name_obj.get("nameText") or {}).get("text"))
-            credited_chars = [clean(c.get("name")) for c in (credit.get("characters") or []) if clean(c.get("name"))]
-            label = ", ".join(credited_chars) if credited_chars else actor
-            if not label:
+        for character in raw_chars:
+            if not isinstance(character, dict):
                 continue
+            names = character.get("name") or {}
+            name = clean(names.get("full"))
+            native = clean(names.get("native"))
+            if not name:
+                continue
+            fingerprint = name.casefold()
+            if fingerprint in seen_pages:
+                continue
+            seen_pages.add(fingerprint)
             chars.append({
-                "name": label,
-                "native": f"Actor: {actor}" if credited_chars and actor else "",
-                "role": "main" if len(chars) < 5 else "supporting",
-                "image_url": ((name_obj.get("primaryImage") or {}).get("url")) or "",
-                "source": f"https://www.imdb.com/name/{name_obj['id']}/" if name_obj.get("id") else "",
+                "name": name,
+                "native": native,
+                "role": "supporting",
+                "image_url": (character.get("image") or {}).get("large") or "",
+                "source": clean(character.get("siteUrl")),
             })
+        if not has_next:
+            break
+        page += 1
+
     if not chars:
-        raise ValueError("No cast/character entries found in IMDb JSON (entityMetadata.castV2).")
-    return series_title, "IMDb JSON", chars
+        raise ValueError(f"AniList had no characters for {series_title}")
+    return series_title, f"AniList manga {media['id']}", chars
+
+
+_ROMAN_RE = re.compile(r"^(?=[MDCLXVI]+$)M{0,4}(?:CM|CD|D?C{0,3})(?:XC|XL|L?X{0,3})(?:IX|IV|V?I{0,3})$")
+
+
+def _normalize_animeplanet_name(name):
+    """Convert all-caps surname tokens like 'Aiyla TRISS' to 'Aiyla Triss', keeping Roman numerals."""
+    words = []
+    for word in clean(name).split():
+        letters = "".join(ch for ch in word if ch.isalpha())
+        if len(letters) > 1 and word.isupper() and not _ROMAN_RE.match(word):
+            parts = [p[0].upper() + p[1:].lower() if p else p for p in word.split("-")]
+            words.append("-".join(parts))
+        else:
+            words.append(word)
+    return " ".join(words)
+
+
+class _AnimePlanetCharacterParser(HTMLParser):
+    def __init__(self):
+        super().__init__(convert_charrefs=True)
+        self.characters = []
+        self.title_parts = []
+        self.alt_title_parts = []
+        self._title_kind = ""
+        self._section = ""
+        self._row = None
+        self._reading_name = False
+        self._reading_tags = False
+        self._reading_tag = False
+        self._tag_parts = []
+        self.canonical_url = ""
+
+    def handle_starttag(self, tag, attrs):
+        attrs = dict(attrs)
+        classes = set((attrs.get("class") or "").split())
+        if tag == "link" and "canonical" in (attrs.get("rel") or "").lower().split():
+            self.canonical_url = attrs.get("href") or ""
+        elif tag == "h1":
+            self._title_kind = "title"
+        elif tag == "h2" and "aka" in classes:
+            self._title_kind = "alt_title"
+        elif tag == "h3" and "sub" in classes:
+            self._title_kind = "section"
+            self._section = ""
+        elif tag == "tr":
+            self._row = {"name_parts": [], "image_url": "", "source": "", "tags": []}
+        elif tag == "div" and self._row is not None and "tags" in classes:
+            self._reading_tags = True
+        elif tag == "a" and self._row is not None:
+            href = attrs.get("href") or ""
+            if self._reading_tags and re.match(r"^/characters/tags/[^/?#]+", href, re.I):
+                self._reading_tag = True
+                self._tag_parts = []
+            elif re.match(r"^/characters/(?!tags/)[^/?#]+", href, re.I):
+                self._row["source"] = urllib.parse.urljoin("https://www.anime-planet.com", href)
+                self._reading_name = "name" in classes
+        elif tag == "img" and self._row is not None:
+            src = (attrs.get("src") or "").strip()
+            lazy = (attrs.get("data-src") or attrs.get("data-original") or "").strip()
+            is_placeholder = not src or src.startswith("data:image/") or bool(re.search(r"(?:^|/)(?:blank|placeholder|loading|spacer)\.", src, re.I))
+            image = lazy if (is_placeholder and lazy) else (src or lazy)
+            if image and not self._row["image_url"]:
+                if re.match(r"^(?:https?:|//|/)", image, re.I):
+                    self._row["image_url"] = urllib.parse.urljoin("https://www.anime-planet.com", image)
+                else:
+                    self._row["image_url"] = image
+                self._row["image_alt"] = attrs.get("alt") or ""
+
+    def handle_endtag(self, tag):
+        if tag in ("h1", "h2", "h3"):
+            if tag == "h3":
+                section = clean(self._section).casefold()
+                self._section = section
+            self._title_kind = ""
+        elif tag == "a":
+            if self._reading_tag and self._row is not None:
+                tag_name = clean(" ".join(self._tag_parts))
+                if tag_name and tag_name not in self._row["tags"]:
+                    self._row["tags"].append(tag_name)
+            self._reading_tag = False
+            self._reading_name = False
+        elif tag == "div" and self._reading_tags:
+            self._reading_tags = False
+        elif tag == "tr" and self._row is not None:
+            name = _normalize_animeplanet_name(" ".join(self._row["name_parts"])) or _normalize_animeplanet_name(self._row.get("image_alt", ""))
+            if name:
+                section = self._section.casefold()
+                role = "main" if section.startswith("main") else "supporting"
+                self.characters.append({
+                    "name": name,
+                    "native": "",
+                    "role": role,
+                    "image_url": self._row["image_url"],
+                    "source": self._row["source"],
+                    "tags": self._row["tags"],
+                })
+            self._row = None
+
+    def handle_startendtag(self, tag, attrs):
+        self.handle_starttag(tag, attrs)
+        self.handle_endtag(tag)
+
+    def handle_data(self, data):
+        if self._row is not None and self._reading_name:
+            self._row["name_parts"].append(data)
+        if self._row is not None and self._reading_tag:
+            self._tag_parts.append(data)
+        if self._title_kind == "title":
+            self.title_parts.append(data)
+        elif self._title_kind == "alt_title":
+            self.alt_title_parts.append(data)
+        elif self._title_kind == "section":
+            self._section += data
+
+
+def fetch_animeplanet_html(input_path):
+    if not input_path.is_file():
+        raise ValueError(f"Save the Anime-Planet characters page HTML to {input_path} first.")
+    try:
+        page = input_path.read_text(encoding="utf-8-sig")
+    except OSError as error:
+        raise ValueError(f"Could not read Anime-Planet HTML file {input_path}: {error}") from error
+
+    parser = _AnimePlanetCharacterParser()
+    parser.feed(page)
+    if not parser.characters:
+        raise ValueError(f"No Anime-Planet character rows found in {input_path}")
+
+    heading = clean(" ".join(parser.title_parts))
+    series_title = re.sub(r"\s*-\s*Characters\s*$", "", heading, flags=re.I)
+    if not series_title:
+        raise ValueError(f"Could not read manga title from Anime-Planet HTML file {input_path}")
+
+    canonical = urllib.parse.urlparse(parser.canonical_url)
+    slug_match = re.search(r"/manga/([^/]+)/characters", canonical.path, re.I)
+    slug = slug_match.group(1) if slug_match else input_path.stem
+
+    local_files = {}
+    for folder in input_path.parent.iterdir():
+        if folder.is_dir() and folder.name.endswith("_files"):
+            for entry in folder.iterdir():
+                if entry.is_file() and entry.suffix.lower() in IMAGE_EXTS:
+                    local_files.setdefault(entry.name.lower(), entry)
+    for character in parser.characters:
+        img = character.get("image_url") or ""
+        if not img:
+            continue
+        if not re.match(r"^https?://", img, re.I):
+            candidate = (input_path.parent / urllib.parse.unquote(img)).resolve()
+            if candidate.is_file() and candidate.suffix.lower() in IMAGE_EXTS:
+                character["local_source_file"] = str(candidate)
+                continue
+        basename = os.path.basename(urllib.parse.urlparse(img).path).lower()
+        if basename and basename in local_files:
+            character["local_source_file"] = str(local_files[basename])
+
+    return series_title, f"Anime-Planet HTML {slug}", parser.characters
+
+
 
 
 def clear_images(folder):
     if not folder.is_dir():
         return
     for p in folder.iterdir():
-        if p.is_file() and p.suffix.lower() in IMAGE_EXTS:
+        if p.is_file() and re.fullmatch(r"char-\d+\.[a-z0-9]+", p.name, re.I):
             p.unlink()
 
 
+def copy_local_image(source_path, stem, folder):
+    src = Path(source_path)
+    ext = src.suffix.lower()
+    if ext not in IMAGE_EXTS:
+        ext = ".jpg"
+    name = stem + ext
+    (folder / name).write_bytes(src.read_bytes())
+    return f"{folder.name}/{name}"
+
+
 def download_image(url, stem, folder):
-    req = urllib.request.Request(url, headers={"User-Agent": "ComicK-Tools-Character-Importer/1.0"})
+    headers = {"User-Agent": "ComicK-Tools-Character-Importer/1.0"}
+    if "anime-planet.com" in url.lower():
+        headers["Referer"] = "https://www.anime-planet.com/"
+    req = urllib.request.Request(url, headers=headers)
     with urllib.request.urlopen(req, timeout=TIMEOUT) as resp:
         ctype = resp.headers.get_content_type().lower()
         data = resp.read(15 * 1024 * 1024 + 1)
+    if not data:
+        raise ValueError("portrait download was empty")
+    if len(data) > 15 * 1024 * 1024:
+        raise ValueError("portrait exceeds the 15 MB download limit")
     ext = CONTENT_TYPES.get(ctype) or os.path.splitext(urllib.parse.urlparse(url).path)[1].lower()
     if ext not in IMAGE_EXTS:
         ext = ".jpg"
@@ -269,113 +393,276 @@ def download_image(url, stem, folder):
     return f"{folder.name}/{name}"
 
 
-def main():
+def _title_values(item):
+    values = []
+    title = item.get("title")
+    if isinstance(title, str):
+        values.append(title)
+    elif isinstance(title, dict):
+        values.extend(str(value) for value in title.values() if isinstance(value, str))
+    elif isinstance(title, list):
+        values.extend(str(value) for value in title if isinstance(value, str))
+    for candidate in item.get("md_titles") or []:
+        if isinstance(candidate, dict) and candidate.get("title"):
+            values.append(str(candidate["title"]))
+    return [clean(value) for value in values if clean(value)]
+
+
+def _search_results(payload):
+    if isinstance(payload, list):
+        return payload
+    if isinstance(payload, dict):
+        for key in ("results", "comic", "data"):
+            value = payload.get(key)
+            if isinstance(value, list):
+                return value
+    return []
+
+
+def resolve_comick_title(api, query):
+    """Resolve a ComicK slug, link, or title query to its canonical record."""
+    raw = (query or "").strip()
+    if not raw:
+        raise ValueError("Enter a ComicK link, slug, or title.")
+    if re.search(r"(?:^|//)(?:www\.)?comick\.dev/anime(?:/|$)", raw, re.I):
+        raise ValueError("Anime titles are not supported; use a ComicK manga/comic link.")
+    if raw.isdecimal():
+        raise ValueError("Use a ComicK link, slug, or title instead of a numeric title ID.")
+
+    slug = slug_from(raw)
+    anime_link = bool(re.search(r"(?:^|//)(?:www\.)?comick\.dev/anime/", raw, re.I))
+    lookup_error = None
+    if not re.search(r"\s", raw):
+        try:
+            comic = comic_details(api, slug, anime=anime_link)
+            return slug, comic
+        except ApiError as error:
+            missing_record = error.status == 0 and "didn't include comic details" in error.message
+            if not error.is_not_found and not missing_record:
+                raise
+            lookup_error = error
+
+    payload = api.request("GET", f"/v1.0/search/?q={urllib.parse.quote(raw)}&limit=20")
+    results = _search_results(payload)
+    matching = [
+        item for item in results
+        if isinstance(item, dict) and title_matches(raw, *_title_values(item), item.get("slug"))
+    ]
+    if not matching:
+        if lookup_error:
+            raise ValueError(f"No ComicK title matched {raw!r} (slug lookup: {lookup_error.message})")
+        raise ValueError(f"No ComicK title matched {raw!r}")
+
+    exact = [
+        item for item in matching
+        if _norm_title(raw) in {_norm_title(value) for value in _title_values(item)}
+    ]
+    for item in exact + [candidate for candidate in matching if candidate not in exact]:
+        candidate_slug = clean(item.get("slug") or "")
+        if not candidate_slug:
+            continue
+        try:
+            is_anime = str(item.get("media_type") or "").lower() == "anime"
+            comic = comic_details(api, candidate_slug, anime=is_anime)
+        except ApiError:
+            continue
+        return candidate_slug, comic
+    raise ValueError(f"ComicK search matched {raw!r}, but none of the results included a usable title record.")
+
+
+def parse_args():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--slug", type=slug_from, default="", help="ComicK comic/anime link or slug")
-    parser.add_argument("--source", choices=("auto", "shikimori", "bangumi", "tvmaze", "imdb"), default="auto")
-    parser.add_argument("--no-images", dest="images", action="store_false")
-    parser.add_argument("--input", type=Path, default=DATA_DIR / "input.json")
+    parser.add_argument("--title", "--slug", "--comick-url", dest="title", default="", help="ComicK manga link, slug, or title query")
+    parser.add_argument("--source", choices=("anilist", "animeplanet-html"), default="anilist")
+    parser.add_argument("--source-query", "--source-url", dest="source_query", default="", help="Optional AniList manga URL")
+    parser.add_argument("--source-file", type=Path, default=DATA_DIR / "source.html", help="Saved Anime-Planet characters page HTML")
+    parser.add_argument("--images", dest="images", action="store_true", default=None, help="download portrait images")
+    parser.add_argument("--no-images", dest="images", action="store_false", help="keep portrait URLs instead of downloading images")
     parser.add_argument("-o", "--output", type=Path, default=DATA_DIR / "characters.txt")
     args = parser.parse_args()
+    if args.images is None:
+        args.images = args.source != "animeplanet-html"
+    return args
+
+
+def main():
+    args = parse_args()
+
+    require_terms()
+    query = args.title or input("ComicK link, slug, or title: ").strip()
+    if not query:
+        err.fail("A ComicK link, slug, or title is required.")
+        return 1
+    bundle_links = re.findall(r"https?://[^\s]+", query)
+    comick_links = [link.rstrip(",;") for link in bundle_links if re.search(r"comick\.dev/", link, re.I)]
+    source_links = [
+        link.rstrip(",;")
+        for link in bundle_links
+        if re.search(r"anilist\.(?:co|org)/manga/", link, re.I)
+    ]
+    if comick_links:
+        query = comick_links[0]
+    if not clean(getattr(args, "source_query", "")) and source_links:
+        args.source_query = source_links[0]
+
+    try:
+        settings = comick_settings()
+        api = connect(settings, user_agent="comick-tools/character-importer")
+        slug, comic = resolve_comick_title(api, query)
+    except SettingsError as e:
+        err.fail("Settings problem", [("Error", str(e))])
+        return 1
+    except (ApiError, ValueError) as e:
+        err.fail("Could not resolve ComicK title", [("Input", query), ("Error", getattr(e, "message", str(e)))])
+        return 1
+
+    media_type = "ANIME" if str(comic.get("media_type") or "").lower() == "anime" else "MANGA"
+    md_id = str(comic.get("md_id") or comic.get("id") or "")
+    main_title = clean(comic.get("title") or slug.replace("-", " "))
+    if media_type == "ANIME":
+        err.fail(
+            "Anime titles are not supported by Character Importer",
+            [("Title", main_title), ("Use", "Use a ComicK manga/comic link instead.")],
+        )
+        return 1
+    if not md_id:
+        err.fail("ComicK title is missing its md_id", [(main_title, "Cannot safely upload characters without a title id.")])
+        return 1
+
+    alt_titles = []
+    for title in comic.get("md_titles") or []:
+        if isinstance(title, dict) and clean(title.get("title")):
+            alt_titles.append(clean(title["title"]))
+    queries = list(dict.fromkeys([main_title] + alt_titles))
+    links = comic.get("links") or {}
+    links = links if isinstance(links, dict) else {}
+    anilist_link = str(links.get("anilist") or links.get("anilist_id") or "").strip()
+    out.step(f"Resolved ComicK title: {main_title} ({media_type.lower()}, md_id={md_id})")
 
     source = args.source
-    if source == "imdb":
-        try:
-            series_title, source_tag, characters = fetch_imdb_local(args.input)
-        except Exception as e:
-            err.fail("IMDb local character import failed", [("Error", str(e))])
-            return 1
-    else:
-        require_terms()
-        slug = args.slug or slug_from(input("ComicK comic/anime link or slug: ").strip())
-        if not slug:
-            err.fail("A ComicK link or slug is required.")
-            return 1
+    source_query = clean(getattr(args, "source_query", ""))
+    source_file = Path(getattr(args, "source_file", DATA_DIR / "source.html"))
+    order = ["animeplanet_html"] if source == "animeplanet-html" else ["anilist"]
 
-        try:
-            settings = comick_settings()
-            api = connect(settings, user_agent="comick-tools/character-importer")
-            comic = comic_details(api, slug)
-        except SettingsError as e:
-            err.fail("Settings problem", [("Error", str(e))])
-            return 1
-        except ApiError as e:
-            err.fail("Could not look up title on ComicK", [(slug, e.message)])
-            return 1
-
-        media_type = "ANIME" if str(comic.get("media_type") or "").lower() == "anime" else "MANGA"
-        md_id = str(comic.get("id") or "")
-        main_title = clean(comic.get("title") or slug.replace("-", " "))
-        alt_titles = []
-        for t in comic.get("md_titles") or []:
-            if isinstance(t, dict) and clean(t.get("title")):
-                alt_titles.append(clean(t["title"]))
-        queries = [main_title] + [t for t in alt_titles if t != main_title][:5]
-        links = comic.get("links") or {}
-        mal_id = str(links.get("mal") or "").strip() if isinstance(links, dict) else ""
-        out.step(f"Resolved ComicK title: {main_title} ({media_type.lower()}, md_id={md_id})")
-
-        if source == "auto":
-            order = ["shikimori", "bangumi"] + (["tvmaze"] if media_type == "ANIME" else [])
-        else:
-            order = [source]
-
-        series_title = source_tag = ""
-        characters = []
-        errors = []
-        for provider in order:
+    series_title = source_tag = ""
+    characters = []
+    failures = {}
+    primary_failures = {}
+    for provider in order:
+        provider_queries = [str(source_file)] if provider == "animeplanet_html" else []
+        explicit_provider_query = False
+        if provider == "anilist" and source_query:
+            if re.search(r"anilist\.(?:co|org)/manga/", source_query, re.I):
+                provider_queries.append(source_query)
+                explicit_provider_query = True
+        if provider == "anilist" and not explicit_provider_query and anilist_link:
+            provider_queries.append(anilist_link)
+        if provider == "anilist" and not explicit_provider_query:
+            provider_queries.extend(queries)
+        for provider_query in dict.fromkeys(provider_queries):
             try:
-                if provider == "shikimori":
-                    for q in ([mal_id] if mal_id else []) + queries:
-                        try:
-                            series_title, source_tag, characters = fetch_shikimori(q, media_type)
-                            if characters:
-                                break
-                        except Exception:
-                            continue
-                elif provider == "bangumi":
-                    for q in queries:
-                        try:
-                            series_title, source_tag, characters = fetch_bangumi(q, media_type)
-                            if characters:
-                                break
-                        except Exception:
-                            continue
-                elif provider == "tvmaze":
-                    series_title, source_tag, characters = fetch_tvmaze(main_title)
+                if provider == "anilist":
+                    series_title, source_tag, characters = fetch_anilist(provider_query)
+                else:
+                    series_title, source_tag, characters = fetch_animeplanet_html(Path(provider_query))
                 if characters:
                     break
-            except Exception as e:
-                errors.append((provider, str(e)))
+                message = f"No characters found for {provider_query!r}"
+                failures.setdefault(provider, []).append(message)
+                if provider_query == main_title:
+                    primary_failures[provider] = message
+            except Exception as error:
+                message = f"{provider_query}: {error}"
+                failures.setdefault(provider, []).append(message)
+                if provider_query == main_title:
+                    primary_failures[provider] = message
+        if characters:
+            break
 
-        if not characters:
-            err.fail(f"Could not fetch characters for {main_title!r}", errors)
-            return 1
+    if not characters:
+        summary = []
+        for provider in order:
+            attempts = failures.get(provider, [])
+            if attempts:
+                detail = primary_failures.get(provider) or attempts[0]
+                alternates = max(0, len(attempts) - 1)
+                if alternates:
+                    detail += f" ({alternates} additional source queries checked)"
+                summary.append((provider, detail))
+        err.fail(
+            f"Could not fetch characters for {main_title!r}",
+            summary or [("Sources", "No configured source returned characters.")],
+        )
+        return 1
 
     images_dir = args.output.parent / "images"
     local_images = {}
-    if args.images:
+    image_errors = []
+    local_sources = [(i, c.pop("local_source_file", ""), f"char-{i + 1}") for i, c in enumerate(characters)]
+    if any(src for _, src, _ in local_sources):
         clear_images(images_dir)
-        jobs = [(i, c["image_url"], f"char-{i + 1}") for i, c in enumerate(characters) if c["image_url"]]
+        images_dir.mkdir(parents=True, exist_ok=True)
+        for i, src, stem in local_sources:
+            if src:
+                try:
+                    local_images[i] = copy_local_image(src, stem, images_dir)
+                except Exception as error:
+                    image_errors.append((characters[i]["name"], str(error)))
+    if args.images:
+        if not local_images:
+            clear_images(images_dir)
+        jobs = [
+            (i, c["image_url"], f"char-{i + 1}")
+            for i, c in enumerate(characters)
+            if i not in local_images and re.match(r"^https?://", c["image_url"] or "", re.I)
+        ]
         if jobs:
             images_dir.mkdir(parents=True, exist_ok=True)
-            with ThreadPoolExecutor(max_workers=8) as pool:
-                futures = {pool.submit(download_image, url, stem, images_dir): i for i, url, stem in jobs}
-                for count, future in enumerate(as_completed(futures), start=1):
-                    idx = futures[future]
+            is_animeplanet = any("anime-planet.com" in url.lower() for _, url, _ in jobs)
+            if is_animeplanet:
+                for count, (idx, url, stem) in enumerate(jobs, start=1):
                     try:
-                        local_images[idx] = future.result()
-                    except Exception:
-                        pass
+                        local_images[idx] = download_image(url, stem, images_dir)
+                    except urllib.error.HTTPError as error:
+                        image_errors.append((characters[idx]["name"], str(error)))
+                        if error.code in (403, 429):
+                            out.end_progress()
+                            out.warn(
+                                f"Stopped portrait downloads after HTTP {error.code} from Anime-Planet; "
+                                "use Match local portraits in Step 3 from a browser Ctrl+S (Webpage, Complete) save."
+                            )
+                            break
+                    except Exception as error:
+                        image_errors.append((characters[idx]["name"], str(error)))
                     out.progress(f"Downloading portraits {count}/{len(jobs)}")
-            out.end_progress()
+                    if count < len(jobs):
+                        time.sleep(0.35)
+                else:
+                    out.end_progress()
+            else:
+                with ThreadPoolExecutor(max_workers=8) as pool:
+                    futures = {pool.submit(download_image, url, stem, images_dir): i for i, url, stem in jobs}
+                    for count, future in enumerate(as_completed(futures), start=1):
+                        idx = futures[future]
+                        try:
+                            local_images[idx] = future.result()
+                        except Exception as error:
+                            image_errors.append((characters[idx]["name"], str(error)))
+                        out.progress(f"Downloading portraits {count}/{len(jobs)}")
+                out.end_progress()
+        for name, message in image_errors:
+            out.warn(f"Could not download portrait for {name}: {message}")
 
     blocks = [f"Series: {series_title} ({source_tag})", ""]
     for i, c in enumerate(characters):
         c["local_image"] = local_images.get(i, "")
+        c["description"] = clean(c.get("description") or "") or c["role"].capitalize() + " character"
         lines = [f"Character {i + 1}: ({c['role']})", f"Name: {c['name']}"]
+        lines.append(f"Description: {c['description']}")
         if c["native"]:
             lines.append(f"Other: {c['native']}")
+        if c.get("tags"):
+            lines.append(f"Tags: {', '.join(c['tags'])}")
         lines.append(f"Portrait: {c['local_image'] or c['image_url']}")
         if c["source"]:
             lines.append(f"Source: {c['source']}")
@@ -386,16 +673,20 @@ def main():
     json_path = args.output.with_suffix(".json")
     json_payload = {
         "series": series_title,
-        "slug": locals().get("slug", ""),
-        "md_id": locals().get("md_id", ""),
+        "comic_title": main_title,
+        "media_type": media_type.lower(),
+        "slug": slug,
+        "md_id": md_id,
         "source": source_tag,
         "characters": characters,
     }
     json_path.write_text(json.dumps(json_payload, indent=2, ensure_ascii=False), encoding="utf-8", newline="\n")
 
     out.step(f"Fetched {plural(len(characters), 'character')} for {series_title} ({source_tag})")
-    if args.images:
-        out.step(f"Downloaded {plural(len(local_images), 'portrait')} to {images_dir}")
+    if args.images or local_images:
+        out.step(f"Saved {plural(len(local_images), 'portrait')} to {images_dir}")
+    else:
+        out.step("Kept remote portrait URLs; no image files were downloaded.")
     out.say(f"  Saved {args.output} and {json_path.name}")
     return 0
 

@@ -54,7 +54,7 @@
 
 .groupFilter select {
   min-width: 0;
-  border-color: rgb(98 215 205 / 0.4);
+  border-color: rgb(194 65 39 / 0.45);
 }
 
 .groupStatus {
@@ -80,16 +80,16 @@
   padding: 0.875rem 1rem;
   border: 1px solid rgb(248 113 113 / 0.35);
   border-radius: var(--radius-md);
-  background: rgb(220 38 38 / 0.08);
+  background: rgb(220 38 38 / 0.1);
   color: #fecaca;
   box-shadow: inset 3px 0 0 rgb(248 113 113 / 0.6);
 }
 
 .summary[data-dry="true"] {
-  border-color: rgb(98 215 205 / 0.38);
-  background: rgb(56 184 174 / 0.09);
-  color: var(--info-text);
-  box-shadow: inset 3px 0 0 rgb(98 215 205 / 0.72);
+  border-color: rgb(194 65 39 / 0.38);
+  background: rgb(194 65 39 / 0.08);
+  color: var(--foreground-strong);
+  box-shadow: inset 3px 0 0 rgb(194 65 39 / 0.72);
 }
 
 .summary svg {

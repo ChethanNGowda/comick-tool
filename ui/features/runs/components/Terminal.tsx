@@ -15,26 +15,23 @@ type Props = {
   copyReaderRef?: React.MutableRefObject<(() => string) | null>;
 };
 
-// ComicK palette, nudged brighter where the dark card would swallow it.
 const theme = {
-  background: "#111827",
+  background: "#0d131d",
   foreground: "#d1d5db",
-  cursor: "#5dd1c8",
-  selectionBackground: "#38b2ac44",
-  black: "#1f2937",
+  cursor: "#f9fafb",
+  selectionBackground: "#37415188",
+  black: "#111827",
   red: "#f87171",
   green: "#4ade80",
   yellow: "#facc15",
   blue: "#60a5fa",
   magenta: "#e879f9",
-  cyan: "#22d3ee",
-  white: "#e5e7eb",
+  cyan: "#38bdf8",
+  white: "#f3f4f6",
   brightBlack: "#6b7280",
-  // xterm draws its own scrollbar rather than using the page's, so it
-  // gets the same greys through the theme.
-  scrollbarSliderBackground: "#4b5563",
-  scrollbarSliderHoverBackground: "#6b7280",
-  scrollbarSliderActiveBackground: "#9ca3af",
+  scrollbarSliderBackground: "#374151",
+  scrollbarSliderHoverBackground: "#4b5563",
+  scrollbarSliderActiveBackground: "#6b7280",
 };
 
 /**

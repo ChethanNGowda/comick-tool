@@ -58,6 +58,9 @@ export function Workbench({ tools, initialToolId, cookieSet, version, initialRun
   const toolId = tools.some((t) => t.id === fromPath) ? fromPath! : initialToolId;
   const [scriptId, setScriptId] = useState(tools.find((t) => t.id === toolId)?.scripts[0]?.id);
   const [activeRunId, setActiveRunId] = useState<string | null>(() => initialRuns.find((r) => r.status === "running")?.id ?? null);
+  const [inspectorTab, setInspectorTab] = useState<"console" | "history">(() =>
+    initialRuns.some((r) => r.status === "running") ? "console" : "history",
+  );
   const [refreshKey, setRefreshKey] = useState(0);
   const [paletteOpen, setPaletteOpen] = useState(false);
   const [restarting, setRestarting] = useState(false);
@@ -98,6 +101,7 @@ export function Workbench({ tools, initialToolId, cookieSet, version, initialRun
   const openRun = useCallback(
     (id: string) => {
       setActiveRunId(id);
+      setInspectorTab("console");
       void refresh();
     },
     [refresh],
@@ -106,6 +110,7 @@ export function Workbench({ tools, initialToolId, cookieSet, version, initialRun
   function onStarted(run: RunSummary) {
     addRunOptimistically(run);
     setActiveRunId(run.id);
+    setInspectorTab("console");
   }
 
   async function stopActive() {
@@ -178,7 +183,38 @@ export function Workbench({ tools, initialToolId, cookieSet, version, initialRun
             onSelectTool={(id) => openScript(id, tools.find((t) => t.id === id)?.scripts[0]?.id ?? "")}
           />
         }
-        aside={<RecentRuns runs={runs} activeId={activeRunId} onOpen={openRun} />}
+        aside={
+          <div className={styles.inspector}>
+            <div className={styles.inspectorHead}>
+              <span className={styles.inspectorTitle}>Inspector</span>
+              <div className={styles.inspectorTabs} role="tablist" aria-label="Inspector panel">
+                <button
+                  type="button"
+                  role="tab"
+                  aria-selected={inspectorTab === "console"}
+                  className={inspectorTab === "console" ? styles.inspectorTabActive : styles.inspectorTab}
+                  onClick={() => setInspectorTab("console")}
+                >
+                  Console{activeRun?.status === "running" ? " · Live" : ""}
+                </button>
+                <button
+                  type="button"
+                  role="tab"
+                  aria-selected={inspectorTab === "history"}
+                  className={inspectorTab === "history" ? styles.inspectorTabActive : styles.inspectorTab}
+                  onClick={() => setInspectorTab("history")}
+                >
+                  History ({runs.length})
+                </button>
+              </div>
+            </div>
+            {inspectorTab === "console" ? (
+              <RunConsole run={activeRun} onStop={() => void stopActive()} onExit={onExit} />
+            ) : (
+              <RecentRuns runs={runs} activeId={activeRunId} onOpen={openRun} />
+            )}
+          </div>
+        }
       >
         {tool && script ? (
           <div className={styles.stack}>
@@ -214,8 +250,6 @@ export function Workbench({ tools, initialToolId, cookieSet, version, initialRun
                 </div>
               </>
             )}
-
-            <RunConsole run={activeRun} onStop={() => void stopActive()} onExit={onExit} />
           </div>
         ) : (
           <Banner>No tools found. Each tool needs a tool.json next to its scripts, see docs/contributing.md.</Banner>

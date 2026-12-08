@@ -1,30 +1,28 @@
 {
-  "name": "Character Importer",
-  "summary": "Fetch characters for any ComicK manga/manhwa/anime and upload them directly to ComicK.",
-  "reset": { "files": ["data/characters.txt", "data/characters.json", "data/input.json"], "folders": ["data/images"] },
+  "name": "AniList Character Importer",
+  "summary": "Fetch manga characters from AniList and submit reviewed character requests to ComicK.",
+  "reset": { "files": ["data/characters.txt", "data/characters.json"], "folders": ["data/images"] },
   "scripts": [
     {
       "id": "fetch",
       "file": "fetch_characters.py",
-      "title": "Fetch characters",
-      "summary": "Looks up the title, alt titles, and linked IDs from ComicK and fetches characters + portraits into data/.",
+      "title": "Fetch from AniList",
+      "summary": "Resolves a ComicK manga and fetches matching characters from AniList.",
       "needsCookie": true,
       "fields": [
         {
-          "flag": "--slug",
+          "flag": "--title",
           "type": "text",
-          "label": "Comic or Anime",
-          "prefix": "comick.dev/comic/",
-          "slugFrom": ["comic", "anime"],
-          "placeholder": "search by title or paste a ComicK link",
-          "hint": "Paste a comick.dev/comic/... or comick.dev/anime/... link, or search by title."
+          "label": "ComicK manga URL",
+          "placeholder": "https://comick.dev/comic/02-one-piece",
+          "hint": "Paste the ComicK comic link, a manga slug, or search by manga title."
         },
         {
-          "flag": "--source",
-          "type": "select",
-          "label": "Source",
-          "options": ["auto", "shikimori", "bangumi", "tvmaze", "imdb"],
-          "hint": "auto tries Shikimori then Bangumi (and TVmaze for anime). imdb reads data/input.json."
+          "flag": "--source-query",
+          "type": "text",
+          "label": "AniList manga URL (optional)",
+          "placeholder": "https://anilist.co/manga/30013/One-Piece",
+          "hint": "Use this to target an exact AniList manga."
         },
         {
           "flag": "--no-images",
@@ -44,11 +42,11 @@
         {
           "flag": "--slug",
           "type": "text",
-          "label": "Comic or Anime (optional if already fetched)",
+          "label": "Comic (optional if already fetched)",
           "prefix": "comick.dev/comic/",
-          "slugFrom": ["comic", "anime"],
+          "slugFrom": ["comic"],
           "placeholder": "leave blank to use the title fetched in Step 1",
-          "hint": "Optional override for the target ComicK comic/anime."
+          "hint": "Optional override for the target ComicK manga title."
         },
         {
           "flag": "--limit",
@@ -56,6 +54,20 @@
           "label": "Max characters to upload (optional)",
           "placeholder": "leave blank to upload all",
           "hint": "For example, 10 to upload only the top 10 characters."
+        },
+        {
+          "flag": "--number",
+          "type": "text",
+          "label": "Only upload character # (optional)",
+          "placeholder": "e.g. 54 or 54, 59",
+          "hint": "Upload only the character(s) with this number from Step 3. Do not combine with max characters or character name."
+        },
+        {
+          "flag": "--character",
+          "type": "text",
+          "label": "Only upload this character (optional)",
+          "placeholder": "e.g. Anna",
+          "hint": "Enter an exact character name to retry only that character. Do not combine with the max-character limit."
         },
         {
           "flag": "--yes",
@@ -67,12 +79,12 @@
     }
   ],
   "files": [
-    { "path": "data/characters.txt", "label": "Fetched characters", "hint": "Review or edit character names, descriptions, and portraits before upload." },
-    { "path": "data/input.json", "label": "Local IMDb JSON (optional)", "hint": "Only needed when Source is set to imdb." }
+    { "path": "data/characters.txt", "label": "Fetched characters", "hint": "Use Edit character to change its details, or remove it from the preview before upload." },
+    { "path": "data/characters.json", "label": "Character metadata", "hint": "Structured source, title and character metadata saved by Fetch characters." }
   ],
   "steps": [
     { "id": "fetch", "title": "Fetch characters", "script": "fetch", "produces": "review" },
-    { "id": "review", "title": "Review characters", "file": "data/characters.txt" },
+    { "id": "review", "title": "Preview and review characters", "file": "data/characters.txt", "view": "character-preview" },
     { "id": "upload", "title": "Upload characters to ComicK", "script": "upload", "needs": "review" }
   ]
 }

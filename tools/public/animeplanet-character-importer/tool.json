@@ -1,0 +1,84 @@
+{
+  "name": "Anime-Planet HTML Character Importer",
+  "summary": "Import characters from a saved Anime-Planet manga page, review them, and submit requests to ComicK.",
+  "reset": {
+    "files": ["data/source.html", "data/characters.txt", "data/characters.json"],
+    "folders": ["data/images"]
+  },
+  "scripts": [
+    {
+      "id": "fetch",
+      "file": "fetch_characters.py",
+      "title": "Import saved Anime-Planet page",
+      "summary": "Reads the saved HTML locally; it does not connect to Anime-Planet.",
+      "needsCookie": true,
+      "fields": [
+        {
+          "flag": "--title",
+          "type": "text",
+          "label": "ComicK manga URL",
+          "placeholder": "https://comick.dev/comic/02-one-piece",
+          "hint": "Paste the ComicK manga link or enter its slug."
+        },
+        {
+          "flag": "--images",
+          "type": "bool",
+          "label": "Try downloading portrait images",
+          "hint": "Anime-Planet's CDN blocks automated downloads (HTTP 403). To import portraits: save the page in your browser (Ctrl+S -> Webpage, Complete) and use Match local portraits in the preview step, or pick images per character."
+        }
+      ]
+    },
+    {
+      "id": "upload",
+      "file": "upload_characters.py",
+      "title": "Upload characters to ComicK",
+      "summary": "Uploads the reviewed character list and portraits to ComicK.",
+      "needsCookie": true,
+      "fields": [
+        {
+          "flag": "--limit",
+          "type": "text",
+          "label": "Max characters to upload (optional)",
+          "placeholder": "Leave blank to upload all",
+          "hint": "For example, 10 to upload the first 10 characters."
+        },
+        {
+          "flag": "--yes",
+          "type": "bool",
+          "label": "Skip upload confirmation",
+          "hint": "Upload without asking in the console."
+        },
+        {
+          "flag": "--number",
+          "type": "text",
+          "label": "Only upload character # (optional)",
+          "placeholder": "e.g. 54 or 54, 59",
+          "hint": "Upload only the character(s) with this number from Step 3. Do not combine with max characters."
+        }
+      ]
+    }
+  ],
+  "files": [
+    {
+      "path": "data/source.html",
+      "label": "Anime-Planet page HTML",
+      "hint": "Paste the saved Anime-Planet characters page HTML here and save it before importing."
+    },
+    {
+      "path": "data/characters.txt",
+      "label": "Character preview and upload text",
+      "hint": "Use Edit character to change its details, or remove it from the preview before upload."
+    },
+    {
+      "path": "data/characters.json",
+      "label": "Character metadata",
+      "hint": "Structured ComicK, source, and character information."
+    }
+  ],
+  "steps": [
+    { "id": "source", "title": "Paste Anime-Planet HTML", "file": "data/source.html", "view": "plain-text-file" },
+    { "id": "fetch", "title": "Import characters", "script": "fetch", "needs": "source", "produces": "review" },
+    { "id": "review", "title": "Preview and review characters", "file": "data/characters.txt", "view": "character-preview" },
+    { "id": "upload", "title": "Upload characters to ComicK", "script": "upload", "needs": "review" }
+  ]
+}

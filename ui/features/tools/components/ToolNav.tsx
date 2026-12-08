@@ -20,72 +20,105 @@ const legal = [
   { href: "/legal/packages", label: "Open source" },
 ];
 
+type CategoryFilter = "all" | "anime" | "comic" | "admin";
+
+const categoryTabs: { id: CategoryFilter; label: string }[] = [
+  { id: "all", label: "All" },
+  { id: "anime", label: "Anime" },
+  { id: "comic", label: "Manga" },
+  { id: "admin", label: "Admin" },
+];
+
 type Props = {
   tools: Tool[];
-  /** "home" on the homepage, "legal/terms" and so on for legal pages, otherwise the open tool's id. */
   active: string;
-  /** The workbench switches tools in place. Left out, the links navigate. */
   onSelectTool?: (toolId: string) => void;
 };
 
-/** The left sidebar, the same on the homepage and every tool. */
+/** Left tool dock with search, category tabs, and indexed sections. */
 export function ToolNav({ tools, active, onSelectTool }: Props) {
   const { data: account } = useAccount();
   const locked = adminLocked(account);
   const [filter, setFilter] = useState("");
+  const [category, setCategory] = useState<CategoryFilter>("all");
   const needle = filter.trim().toLowerCase();
-  const filteredTools = needle
-    ? tools.filter((t) => t.name.toLowerCase().includes(needle) || t.summary.toLowerCase().includes(needle))
-    : tools;
+
+  const filteredTools = tools.filter((t) => {
+    if (category !== "all" && toolSection(t) !== category) return false;
+    if (!needle) return true;
+    return t.name.toLowerCase().includes(needle) || t.summary.toLowerCase().includes(needle);
+  });
 
   return (
     <Sidebar
-      label="Pages"
+      label="Tool Dock"
       footer={
-        <>
-          <nav className={styles.legal} aria-label="Legal">
-            {legal.map((l) => (
-              <Link key={l.href} href={l.href} className={cn(styles.legalLink, active === l.href.slice(1) && styles.legalCurrent)} aria-current={active === l.href.slice(1) ? "page" : undefined}>
-                {l.label}
-              </Link>
-            ))}
-          </nav>
-        </>
+        <nav className={styles.legal} aria-label="Legal">
+          {legal.map((l) => (
+            <Link
+              key={l.href}
+              href={l.href}
+              className={cn(styles.legalLink, active === l.href.slice(1) && styles.legalCurrent)}
+              aria-current={active === l.href.slice(1) ? "page" : undefined}
+            >
+              {l.label}
+            </Link>
+          ))}
+        </nav>
       }
     >
-      <div className={styles.searchBox}>
-        <Search size={13} aria-hidden className={styles.searchIcon} />
-        <input
-          type="search"
-          aria-label="Filter tools"
-          placeholder="Filter tools…"
-          value={filter}
-          onChange={(e) => setFilter(e.target.value)}
-          className={styles.searchInput}
-        />
-        {filter && (
-          <button type="button" aria-label="Clear tool filter" className={styles.searchClear} onClick={() => setFilter("")}>
-            <X size={12} aria-hidden />
-          </button>
-        )}
+      <div className={styles.controls}>
+        <div className={styles.searchBox}>
+          <Search size={13} aria-hidden className={styles.searchIcon} />
+          <input
+            type="search"
+            aria-label="Filter tools"
+            placeholder="Filter tools…"
+            value={filter}
+            onChange={(e) => setFilter(e.target.value)}
+            className={styles.searchInput}
+          />
+          {filter && (
+            <button type="button" aria-label="Clear tool filter" className={styles.searchClear} onClick={() => setFilter("")}>
+              <X size={12} aria-hidden />
+            </button>
+          )}
+        </div>
+
+        <div className={styles.tabs} role="tablist" aria-label="Filter by category">
+          {categoryTabs.map((tab) => (
+            <button
+              key={tab.id}
+              type="button"
+              role="tab"
+              aria-selected={category === tab.id}
+              className={cn(styles.tab, category === tab.id && styles.tabActive)}
+              onClick={() => setCategory(tab.id)}
+            >
+              {tab.label}
+            </button>
+          ))}
+        </div>
       </div>
 
       <SidebarList>
         <li>
-          <NavItem icon={House} label="Home" tone="neutral" href="/" active={active === "home"} />
+          <NavItem icon={House} label="Overview" tone="neutral" href="/" active={active === "home"} />
         </li>
         <li>
           <NavItem icon={Settings} label="Settings" tone="neutral" href="/settings" active={active === "settings"} />
         </li>
       </SidebarList>
-      {needle && filteredTools.length === 0 ? (
-        <p className={styles.noMatch}>No tools match &ldquo;{filter.trim()}&rdquo;.</p>
+
+      {(needle || category !== "all") && filteredTools.length === 0 ? (
+        <p className={styles.noMatch}>No tools match your filter.</p>
       ) : (
-        sections.map((section) => {
+        sections.map((section, idx) => {
           const list = filteredTools.filter((t) => toolSection(t) === section.id);
           if (!list.length) return null;
+          const indexLabel = `0${idx + 1} · ${section.title} (${list.length})`;
           return (
-            <SidebarSection key={section.id} title={section.title} note={section.note}>
+            <SidebarSection key={section.id} title={indexLabel} note={section.note}>
               {list.map((t) => (
                 <li key={t.id}>
                   <NavItem

@@ -10,9 +10,10 @@ const icons: Record<string, LucideIcon> = {
   "public/crunchyroll-importer": Clapperboard,
   "public/tvmaze-importer": Clapperboard,
   "public/imdb-importer": Clapperboard,
-  "public/kitsu-importer": Clapperboard,
+  "public/jikan-importer": Clapperboard,
   "public/scanlation-coverage": BookOpen,
   "public/character-importer": Users,
+  "public/animeplanet-character-importer": Users,
   "public/airing-watcher": Bell,
   "public/comick-comix-comparison": BookOpen,
   "admin/mass-deleter": Trash2,
@@ -22,6 +23,7 @@ const icons: Record<string, LucideIcon> = {
 const comicToolIds = new Set([
   "public/scanlation-coverage",
   "public/character-importer",
+  "public/animeplanet-character-importer",
   "public/comick-comix-comparison",
 ]);
 

@@ -1,35 +1,77 @@
 {
   "name": "Airing Episode Watcher",
-  "summary": "Check airing anime on AniList, Jikan (MAL), or TVmaze against ComicK to see newly aired episodes ready to import.",
-  "reset": { "files": ["data/watchlist.txt"] },
+  "summary": "Check airing anime on AniList or TVmaze against ComicK, format missing newly aired episodes like the other importers, and review before upload.",
+  "reset": { "files": ["data/watchlist.txt", "data/output.txt"], "folders": ["data/images"] },
   "scripts": [
     {
       "id": "check",
       "file": "watch_airing.py",
-      "title": "Check for newly aired episodes",
-      "summary": "Optionally add an anime to your watchlist, then check all watched anime against ComicK.",
+      "title": "Check & format missing episodes",
+      "summary": "Paste a ComicK anime link to watch it, check for newly aired episodes, and format missing episodes into data/output.txt.",
       "needsCookie": true,
       "fields": [
         {
           "flag": "--slug",
           "type": "text",
-          "label": "ComicK anime (optional if watchlist already has entries)",
+          "label": "ComicK anime link (optional if watchlist already has entries)",
           "prefix": "comick.dev/anime/",
           "slugFrom": ["anime"],
-          "placeholder": "search by title or leave blank to check watchlist",
-          "hint": "Pick an anime to add/check, or leave blank to check every anime in data/watchlist.txt."
+          "placeholder": "paste comick.dev/anime/... link or leave blank to check watchlist",
+          "hint": "Paste a ComicK anime link or slug to auto-resolve it on AniList/TVmaze and add it to your watchlist, or leave blank to check every anime in data/watchlist.txt."
         },
         {
           "flag": "--source",
           "type": "text",
-          "label": "Source ID or URL (when adding an anime)",
-          "placeholder": "e.g. anilist:154587, mal:52991, tvmaze:66434, or URL",
-          "hint": "AniList, MyAnimeList, or TVmaze ID/URL for the anime above."
+          "label": "Override source ID or URL (optional)",
+          "placeholder": "e.g. anilist:154587, tvmaze:66434, or URL",
+          "hint": "Optional AniList or TVmaze ID/URL if automatic lookup from the ComicK link does not match."
+        },
+        {
+          "flag": "--import-missing",
+          "type": "bool",
+          "label": "Auto-upload missing episodes immediately",
+          "hint": "Skip the review step and upload missing episodes right away after formatting."
+        }
+      ]
+    },
+    {
+      "id": "upload",
+      "file": "upload_episodes.py",
+      "title": "Upload to ComicK",
+      "summary": "Uploads the reviewed episodes and cached preview images from data/output.txt to ComicK.",
+      "needsCookie": true,
+      "fields": [
+        {
+          "flag": "--slug",
+          "type": "text",
+          "label": "Anime",
+          "prefix": "comick.dev/anime/",
+          "slugFrom": ["anime"],
+          "placeholder": "the matching ComicK anime slug",
+          "hint": "Paste the ComicK anime link or type its slug."
+        },
+        {
+          "flag": "--replace-missing",
+          "type": "bool",
+          "label": "Replace existing episodes missing info or previews",
+          "hint": "Deletes and re-uploads already-added episodes that have missing/mismatched fields or need preview images (requires delete permission)."
+        },
+        {
+          "flag": "--yes",
+          "type": "bool",
+          "label": "Skip upload confirmation",
+          "hint": "Use only after checking the episode preview and destination."
         }
       ]
     }
   ],
   "files": [
-    { "path": "data/watchlist.txt", "label": "Watchlist", "hint": "One entry per line: comick-slug | source (e.g. anilist:154587)" }
+    { "path": "data/watchlist.txt", "label": "Watchlist", "hint": "One entry per line: comick-slug | source (e.g. anilist:154587)" },
+    { "path": "data/output.txt", "label": "Formatted episodes", "hint": "Review titles, air dates, descriptions, and thumbnails before upload." }
+  ],
+  "steps": [
+    { "id": "check", "title": "Check & format missing episodes", "script": "check", "produces": "review" },
+    { "id": "review", "title": "Review episodes before upload", "file": "data/output.txt", "view": "episode-list" },
+    { "id": "upload", "title": "Confirm and upload to ComicK", "script": "upload", "needs": "review" }
   ]
 }

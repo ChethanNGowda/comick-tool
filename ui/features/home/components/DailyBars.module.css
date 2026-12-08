@@ -24,7 +24,7 @@
 }
 
 .baseline {
-  stroke: #4b5563;
+  stroke: var(--input);
   stroke-width: 1;
 }
 

@@ -4,9 +4,8 @@
 .console {
   overflow: hidden;
   border: 1px solid var(--border);
-  border-radius: var(--radius-lg);
-  background: var(--card);
-  box-shadow: 0 8px 24px rgb(0 0 0 / 0.08);
+  border-radius: var(--radius-md);
+  background: var(--terminal-bg);
 }
 
 .bar {
@@ -63,6 +62,7 @@
 .terminal {
   height: 28rem;
   padding: 0.625rem 0.25rem 0.625rem 0.875rem;
+  background: var(--terminal-bg);
 }
 
 /*

@@ -47,12 +47,13 @@
 
 .primary {
   background: var(--primary);
+  border-color: var(--primary);
   color: var(--primary-foreground);
-  box-shadow: 0 1px 2px rgb(0 0 0 / 0.2);
 }
 
 .primary:hover:not(:disabled) {
   background: var(--primary-hover);
+  border-color: var(--primary-hover);
 }
 
 .secondary {
@@ -62,8 +63,8 @@
 }
 
 .secondary:hover:not(:disabled) {
-  border-color: var(--primary);
-  background: var(--accent);
+  border-color: var(--foreground-strong);
+  background: var(--secondary);
 }
 
 .ghost {

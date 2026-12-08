@@ -34,10 +34,11 @@
   height: var(--marker);
   margin-top: var(--marker-top);
   border: 2px solid var(--input);
-  border-radius: 50%;
-  background: var(--surface);
+  border-radius: var(--radius-sm);
+  background: var(--surface-raised);
   color: var(--muted-foreground);
-  font-size: 0.8125rem;
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
   font-weight: 700;
   font-variant-numeric: tabular-nums;
   transition:
@@ -65,14 +66,13 @@
 .card {
   min-width: 0;
   border: 1px solid var(--border);
-  border-radius: var(--radius-lg);
+  border-radius: var(--radius-md);
   background: var(--card);
-  box-shadow: 0 8px 24px rgb(0 0 0 / 0.08);
-  transition: border-color 160ms, box-shadow 160ms;
+  transition: border-color 160ms;
 }
 
 .step[data-state="pending"] .card {
-  border-color: rgb(56 184 174 / 0.4);
+  border-color: rgb(194 65 39 / 0.48);
 }
 
 .header {

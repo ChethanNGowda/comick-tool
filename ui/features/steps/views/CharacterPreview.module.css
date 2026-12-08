@@ -1,0 +1,294 @@
+/* SPDX-License-Identifier: GPL-3.0-only
+   Copyright (C) 2026 */
+
+.body {
+  display: grid;
+  gap: 1rem;
+}
+
+.titleSummary {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr));
+  gap: 0.75rem;
+  padding: 0.875rem 1rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background: var(--info-bg);
+}
+
+.titleSummary div {
+  display: grid;
+  gap: 0.25rem;
+  min-width: 0;
+}
+
+.titleSummary span {
+  color: var(--muted-foreground);
+  font-size: 0.75rem;
+}
+
+.titleSummary strong {
+  overflow-wrap: anywhere;
+  color: var(--foreground-strong);
+  font-size: 0.875rem;
+}
+
+.grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 20rem), 1fr));
+  gap: 0.75rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.card {
+  display: grid;
+  align-content: start;
+  gap: 0.75rem;
+  padding: 0.75rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background: var(--surface);
+}
+
+.cardMain {
+  display: grid;
+  grid-template-columns: 7rem minmax(0, 1fr);
+  gap: 0.875rem;
+}
+
+.portrait,
+.portraitMissing {
+  width: 7rem;
+  height: 9.5rem;
+  border-radius: var(--radius-sm);
+  background: var(--secondary);
+}
+
+.portrait {
+  object-fit: cover;
+}
+
+.portraitMissing {
+  display: grid;
+  align-content: center;
+  justify-items: center;
+  gap: 0.4rem;
+  padding: 0.5rem;
+  color: var(--muted-foreground);
+  text-align: center;
+  font-size: 0.7rem;
+}
+
+.info {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.45rem;
+}
+
+.info h3 {
+  margin: 0;
+  color: var(--foreground-strong);
+  font-size: 1rem;
+}
+
+.editName {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+  font: inherit;
+  text-align: left;
+}
+
+.editName:disabled {
+  cursor: default;
+}
+
+.info p {
+  margin: 0;
+  color: var(--muted-foreground);
+  font-size: 0.8125rem;
+  line-height: 1.45;
+  white-space: pre-wrap;
+}
+
+.info a {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  margin-top: auto;
+  color: var(--primary);
+  font-size: 0.75rem;
+  text-decoration: none;
+}
+
+.info a:hover {
+  text-decoration: underline;
+}
+
+.uploadPortrait {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 1.8rem;
+  margin-top: 0.2rem;
+  padding: 0.3rem 0.55rem;
+  overflow: hidden;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--secondary);
+  color: var(--foreground);
+  cursor: pointer;
+  font-size: 0.7rem;
+}
+
+.uploadPortrait input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.disabled input {
+  cursor: not-allowed;
+}
+
+.role,
+.tags span {
+  padding: 0.2rem 0.5rem;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  color: var(--foreground);
+  font-size: 0.7rem;
+  line-height: 1.2;
+}
+
+.role {
+  background: var(--info-bg);
+  text-transform: capitalize;
+}
+
+.tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+}
+
+.tags span {
+  background: var(--secondary);
+}
+
+.inlineEditor {
+  display: grid;
+  gap: 0.6rem;
+  padding: 0.75rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--secondary);
+}
+
+.editField {
+  display: grid;
+  gap: 0.25rem;
+  color: var(--muted-foreground);
+  font-size: 0.75rem;
+}
+
+.editField input {
+  width: 100%;
+  min-width: 0;
+  padding: 0.4rem 0.5rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  color: var(--foreground);
+  font: inherit;
+}
+
+.cardActions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.45rem;
+}
+
+.actionButton {
+  min-height: 1.9rem;
+  padding: 0.35rem 0.6rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  color: var(--foreground);
+  cursor: pointer;
+  font-size: 0.75rem;
+}
+
+.actionButton:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.removeButton,
+.removePrompt {
+  color: var(--destructive);
+}
+
+.removePrompt {
+  font-size: 0.75rem;
+}
+
+.editor {
+  border-top: 1px solid var(--border);
+  padding-top: 0.75rem;
+}
+
+.editor summary {
+  cursor: pointer;
+  color: var(--muted-foreground);
+  font-size: 0.8125rem;
+}
+
+.editor[open] summary {
+  margin-bottom: 0.75rem;
+}
+
+.problem,
+.empty,
+.help {
+  margin: 0;
+  color: var(--muted-foreground);
+  font-size: 0.875rem;
+}
+
+.help {
+  line-height: 1.5;
+}
+
+.problem {
+  color: var(--destructive);
+}
+
+@media (max-width: 520px) {
+  .cardMain {
+    grid-template-columns: 5.5rem minmax(0, 1fr);
+  }
+
+  .portrait,
+  .portraitMissing {
+    width: 5.5rem;
+    height: 7.5rem;
+  }
+}

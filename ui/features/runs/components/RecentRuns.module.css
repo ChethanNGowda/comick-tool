@@ -54,14 +54,14 @@
 }
 
 .item:hover {
-  border-color: rgb(98 215 205 / 0.5);
+  border-color: rgb(194 65 39 / 0.5);
   background: var(--surface-raised);
   transform: translateY(-1px);
 }
 
 .active {
   border-color: var(--link);
-  background: rgb(56 184 174 / 0.08);
+  background: rgb(194 65 39 / 0.08);
 }
 
 .top {
@@ -99,7 +99,7 @@
 }
 
 .badge-running {
-  background: rgb(56 184 174 / 0.18);
+  background: rgb(194 65 39 / 0.14);
   color: var(--link);
 }
 

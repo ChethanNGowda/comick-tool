@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: GPL-3.0-only
 
-"""Run the shared ComicK uploader for reviewed Kitsu episodes."""
+"""Run the shared ComicK uploader for reviewed Jikan (MAL) episodes."""
 
 import os
 import runpy
@@ -12,6 +12,6 @@ OUTPUT = Path(__file__).resolve().parent / "data" / "output.txt"
 UPLOADER = ROOT / "tools" / "public" / "crunchyroll-importer" / "upload_episodes.py"
 
 sys.argv[1:1] = ["--input", str(OUTPUT)]
-os.environ["COMICK_TOOLS_IMPORTER_ID"] = "kitsu-importer"
-os.environ["COMICK_TOOLS_IMPORTER_NOTE"] = "Episode metadata source: Kitsu (https://kitsu.app/)."
+os.environ["COMICK_TOOLS_IMPORTER_ID"] = "jikan-importer"
+os.environ["COMICK_TOOLS_IMPORTER_NOTE"] = "Episode metadata source: MyAnimeList via Jikan API (https://jikan.moe/)."
 runpy.run_path(str(UPLOADER), run_name="__main__")

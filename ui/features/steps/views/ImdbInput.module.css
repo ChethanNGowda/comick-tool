@@ -15,7 +15,7 @@
   align-items: flex-start;
   gap: 0.75rem;
   padding: 0.875rem;
-  border: 1px solid rgb(98 215 205 / 0.28);
+  border: 1px solid rgb(194 65 39 / 0.28);
   border-radius: var(--radius-md);
   background: var(--info-bg);
 }
@@ -26,7 +26,7 @@
   place-items: center;
   width: 2rem;
   height: 2rem;
-  border: 1px solid rgb(98 215 205 / 0.24);
+  border: 1px solid rgb(194 65 39 / 0.24);
   border-radius: var(--radius-sm);
   color: var(--link);
 }
@@ -180,7 +180,7 @@
   padding: 0.625rem 0.75rem;
   border: 1px solid rgb(248 113 113 / 0.32);
   border-radius: var(--radius-md);
-  background: rgb(248 113 113 / 0.08);
+  background: rgb(248 113 113 / 0.1);
   color: #fca5a5;
   font-size: 0.8125rem;
   line-height: 1.5;

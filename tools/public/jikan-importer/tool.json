@@ -1,26 +1,20 @@
 {
-  "name": "Kitsu Importer",
-  "summary": "Import seasonal episode metadata, synopses, and thumbnails from Kitsu's public JSON:API.",
+  "name": "Jikan (MAL) Importer",
+  "summary": "Import MyAnimeList episode titles (English, Japanese, Romaji), air dates, and automatic filler/recap tags via Jikan.",
   "reset": { "files": ["data/output.txt"], "folders": ["data/images"] },
   "scripts": [
     {
       "id": "format",
       "file": "format_episodes.py",
-      "title": "Load Kitsu episodes",
-      "summary": "Fetches episode lists, synopses, and thumbnails from kitsu.app/api/edge.",
+      "title": "Load MAL episodes",
+      "summary": "Fetches episode lists from api.jikan.moe/v4 and automatically tags filler and recap episodes.",
       "fields": [
         {
           "flag": "--anime",
           "type": "text",
-          "label": "Kitsu anime",
-          "placeholder": "Kitsu ID, URL, or anime title",
-          "hint": "Paste a kitsu.app/anime/... link, numeric ID, or title."
-        },
-        {
-          "flag": "--no-images",
-          "type": "bool",
-          "label": "Skip downloading preview images",
-          "hint": "Keep remote Kitsu thumbnail URLs instead of downloading them locally."
+          "label": "MyAnimeList anime",
+          "placeholder": "MAL ID, MAL URL, or anime title",
+          "hint": "Paste a myanimelist.net/anime/... link, ID, or title."
         }
       ]
     },
@@ -28,7 +22,7 @@
       "id": "upload",
       "file": "upload_episodes.py",
       "title": "Upload to ComicK",
-      "summary": "Uploads reviewed episode metadata and cached Kitsu thumbnails to ComicK.",
+      "summary": "Uploads reviewed episode metadata (and any merged/added preview images) to ComicK.",
       "needsCookie": true,
       "fields": [
         {
@@ -56,10 +50,10 @@
     }
   ],
   "files": [
-    { "path": "data/output.txt", "label": "Formatted episodes", "hint": "Review titles, air dates, descriptions, and thumbnails before upload." }
+    { "path": "data/output.txt", "label": "Formatted episodes", "hint": "Review titles, air dates, filler/recap tags, and runtimes before upload." }
   ],
   "steps": [
-    { "id": "format", "title": "Load Kitsu episodes", "script": "format", "produces": "review" },
+    { "id": "format", "title": "Load MAL episodes via Jikan", "script": "format", "produces": "review" },
     { "id": "review", "title": "Review episodes before upload", "file": "data/output.txt", "view": "episode-list" },
     { "id": "upload", "title": "Confirm and upload to ComicK", "script": "upload", "needs": "review" }
   ]

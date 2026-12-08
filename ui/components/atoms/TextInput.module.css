@@ -7,14 +7,11 @@
   padding: 0 0.875rem;
   border: 1px solid var(--input);
   border-radius: var(--radius-md);
-  background: var(--surface);
+  background: var(--surface-raised);
   color: var(--foreground-strong);
   font-size: 0.875rem;
-  /* Chromium clips an input's text to its line box. At 1.5 the tails of
-     g and p got cut on scaled displays, so give them room. The box height
-     is fixed above, so this only moves the clip edge, not the layout. */
   line-height: 1.75;
-  transition: border-color 120ms;
+  transition: border-color 120ms, box-shadow 120ms;
 }
 
 .area {
@@ -26,7 +23,7 @@
 }
 
 .control[aria-invalid="true"] {
-  border-color: rgb(248 113 113 / 0.7);
+  border-color: var(--destructive);
 }
 
 .control::placeholder {
@@ -34,13 +31,13 @@
 }
 
 .control:hover {
-  border-color: #60717e;
+  border-color: var(--foreground-strong);
 }
 
 .control:focus-visible {
   outline: none;
   border-color: var(--ring);
-  box-shadow: 0 0 0 3px rgb(98 215 205 / 0.18);
+  box-shadow: 0 0 0 3px rgb(194 65 39 / 0.14);
 }
 
 .select {
