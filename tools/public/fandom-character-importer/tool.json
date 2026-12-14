@@ -1,0 +1,85 @@
+{
+  "name": "Fandom Character Importer",
+  "summary": "Fetch manga characters and portraits from a Fandom wiki Category:Characters page, review them, and submit requests to ComicK.",
+  "reset": {
+    "files": ["data/characters.txt", "data/characters.json"],
+    "folders": ["data/images"]
+  },
+  "scripts": [
+    {
+      "id": "fetch",
+      "file": "fetch_characters.py",
+      "title": "Fetch from Fandom wiki",
+      "summary": "Resolves a ComicK manga and fetches character pages and portraits from a Fandom wiki category.",
+      "needsCookie": true,
+      "fields": [
+        {
+          "flag": "--title",
+          "type": "text",
+          "label": "ComicK manga URL",
+          "placeholder": "https://comick.dev/comic/02-one-piece",
+          "hint": "Paste the ComicK comic link, a manga slug, or search by manga title."
+        },
+        {
+          "flag": "--source-query",
+          "type": "text",
+          "label": "Fandom wiki or Category:Characters URL",
+          "placeholder": "https://the-knight-who-only-lives-today.fandom.com/wiki/Category:Characters",
+          "hint": "Paste the Fandom wiki URL or its Category:Characters URL."
+        },
+        {
+          "flag": "--no-images",
+          "type": "bool",
+          "label": "Skip downloading character portraits",
+          "hint": "Keep remote Fandom image URLs instead of downloading portrait images locally."
+        }
+      ]
+    },
+    {
+      "id": "upload",
+      "file": "upload_characters.py",
+      "title": "Upload characters to ComicK",
+      "summary": "Uploads the reviewed character list and portraits to ComicK (/catalog-entity-requests).",
+      "needsCookie": true,
+      "fields": [
+        {
+          "flag": "--limit",
+          "type": "text",
+          "label": "Max characters to upload (optional)",
+          "placeholder": "Leave blank to upload all",
+          "hint": "For example, 10 to upload only the top 10 characters."
+        },
+        {
+          "flag": "--number",
+          "type": "text",
+          "label": "Only upload character # (optional)",
+          "placeholder": "e.g. 54 or 54, 59",
+          "hint": "Upload only the character(s) with this number from Step 2. Do not combine with max characters."
+        },
+        {
+          "flag": "--yes",
+          "type": "bool",
+          "label": "Skip upload confirmation",
+          "hint": "Upload without asking in the console."
+        }
+      ]
+    }
+  ],
+  "files": [
+    {
+      "path": "data/characters.txt",
+      "label": "Character preview and upload text",
+      "hint": "Use Edit character to change its details, or remove it from the preview before upload."
+    },
+    {
+      "path": "data/characters.json",
+      "label": "Character metadata",
+      "hint": "Structured ComicK, source, and character information."
+    }
+  ],
+  "steps": [
+    { "id": "fetch", "title": "Fetch characters", "script": "fetch", "produces": "review" },
+    { "id": "review", "title": "Preview and review characters", "file": "data/characters.txt", "view": "character-preview" },
+    { "id": "upload", "title": "Upload characters to ComicK", "script": "upload", "needs": "review" }
+  ]
+}

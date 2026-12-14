@@ -76,7 +76,10 @@ export async function POST(req: Request) {
   const replace = form.get("replace") === "true";
   const file = form.get("file");
   const episodeImage = /^data\/images\/episode-[1-9]\d*\.(?:png|jpe?g|webp|gif|avif)$/i.test(rel);
-  const characterTool = tool === "public/character-importer" || tool === "public/animeplanet-character-importer";
+  const characterTool =
+    tool === "public/character-importer" ||
+    tool === "public/animeplanet-character-importer" ||
+    tool === "public/fandom-character-importer";
   const characterImage = characterTool && /^data\/images\/char-[1-9]\d*\.(?:png|jpe?g|webp|gif|avif)$/i.test(rel);
 
   if (!episodeImage && !characterImage) {

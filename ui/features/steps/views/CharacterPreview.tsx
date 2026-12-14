@@ -255,7 +255,6 @@ export function CharacterPreview({ toolId, file, refreshKey, held, onStatus }: V
   const [bulkUploading, setBulkUploading] = useState(false);
   const [editingIndex, setEditingIndex] = useState<number | null>(null);
   const [draft, setDraft] = useState<Character | null>(null);
-  const [removeIndex, setRemoveIndex] = useState<number | null>(null);
   const [savingReview, setSavingReview] = useState(false);
   const [rawEditorOpen, setRawEditorOpen] = useState(false);
   const onDirtyChange = useCallback((value: boolean) => setDirty(value), []);
@@ -279,7 +278,7 @@ export function CharacterPreview({ toolId, file, refreshKey, held, onStatus }: V
       status = { state: "blocked" as const, text: "Import characters to see the preview", ready: false };
     } else if (!metadata) status = { state: "error" as const, text: "Character metadata is invalid", ready: false };
     else if (!characters.length) status = { state: "error" as const, text: "No characters to preview", ready: false };
-    else if (dirty || editingIndex !== null || removeIndex !== null || savingReview) {
+    else if (dirty || editingIndex !== null || savingReview) {
       status = { state: "pending" as const, text: "Finish the character review before continuing", ready: false };
     }
     else {
@@ -306,7 +305,6 @@ export function CharacterPreview({ toolId, file, refreshKey, held, onStatus }: V
     metadataLoading,
     onStatus,
     rawEditorOpen,
-    removeIndex,
     savingReview,
   ]);
 
@@ -339,7 +337,6 @@ export function CharacterPreview({ toolId, file, refreshKey, held, onStatus }: V
     if (!character) return;
     setDraft({ ...character, tags: [...character.tags] });
     setEditingIndex(index);
-    setRemoveIndex(null);
   }
 
   async function saveCharacter(index: number) {
@@ -384,7 +381,6 @@ export function CharacterPreview({ toolId, file, refreshKey, held, onStatus }: V
     }
     try {
       await saveReviewFiles(nextText, nextMetadata);
-      setRemoveIndex(null);
       toast({ tone: "success", message: `Removed ${characters[index]?.name ?? "character"}.` });
     } catch (saveError) {
       toast({ tone: "error", message: `Couldn't remove character: ${(saveError as Error).message}` });
@@ -412,7 +408,7 @@ export function CharacterPreview({ toolId, file, refreshKey, held, onStatus }: V
   }
 
   async function uploadPortrait(image: File, index: number) {
-    if (dirty || rawEditorOpen || editingIndex !== null || removeIndex !== null || savingReview || uploadingIndex !== null || bulkUploading) return;
+    if (dirty || rawEditorOpen || editingIndex !== null || savingReview || uploadingIndex !== null || bulkUploading) return;
     setUploadingIndex(index);
     try {
       const portrait = await savePortraitFile(image, index);
@@ -432,7 +428,7 @@ export function CharacterPreview({ toolId, file, refreshKey, held, onStatus }: V
   }
 
   async function uploadMatchedPortraits(files: FileList) {
-    if (dirty || rawEditorOpen || editingIndex !== null || removeIndex !== null || savingReview || uploadingIndex !== null || bulkUploading) return;
+    if (dirty || rawEditorOpen || editingIndex !== null || savingReview || uploadingIndex !== null || bulkUploading) return;
     const validFiles = Array.from(files).filter((item) => Boolean(MIME_EXTENSIONS[item.type.toLowerCase()]));
     if (!validFiles.length) {
       toast({ tone: "error", message: "No supported PNG, JPEG, WebP, GIF or AVIF images were selected." });
@@ -503,16 +499,18 @@ export function CharacterPreview({ toolId, file, refreshKey, held, onStatus }: V
         </section>
       )}
 
-      <p className={styles.help}>
-        Review the exact character text that will be uploaded. Roles and tags/aliases are included in each request.
-        Click a character name or its Edit character button to change it, or use Remove character on its card. If a source blocks a portrait, save the page in your browser (Ctrl+S → Webpage, Complete) and use Match local portraits to import the saved images at once, or choose a local image per character.
-      </p>
+      {toolId !== "public/fandom-character-importer" && (
+        <p className={styles.help}>
+          Review the exact character text that will be uploaded. Roles and tags/aliases are included in each request.
+          Click a character name or its Edit character button to change it, or use Remove character on its card. If a source blocks a portrait, save the page in your browser (Ctrl+S → Webpage, Complete) and use Match local portraits to import the saved images at once, or choose a local image per character.
+        </p>
+      )}
 
-      {characters.length > 0 && (
+      {toolId !== "public/fandom-character-importer" && characters.length > 0 && (
         <div>
           <label
             className={`${styles.uploadPortrait} ${
-              dirty || rawEditorOpen || editingIndex !== null || removeIndex !== null || savingReview || uploadingIndex !== null || bulkUploading
+              dirty || rawEditorOpen || editingIndex !== null || savingReview || uploadingIndex !== null || bulkUploading
                 ? styles.disabled
                 : ""
             }`}
@@ -523,7 +521,7 @@ export function CharacterPreview({ toolId, file, refreshKey, held, onStatus }: V
               multiple
               accept="image/png,image/jpeg,image/webp,image/gif,image/avif"
               aria-label="Match local portraits from saved files"
-              disabled={dirty || rawEditorOpen || editingIndex !== null || removeIndex !== null || savingReview || uploadingIndex !== null || bulkUploading}
+              disabled={dirty || rawEditorOpen || editingIndex !== null || savingReview || uploadingIndex !== null || bulkUploading}
               onChange={(event) => {
                 const files = event.currentTarget.files;
                 if (files && files.length > 0) void uploadMatchedPortraits(files);
@@ -571,7 +569,7 @@ export function CharacterPreview({ toolId, file, refreshKey, held, onStatus }: V
                     )}
                     <label
                       className={`${styles.uploadPortrait} ${
-                        dirty || rawEditorOpen || editingIndex === index || removeIndex !== null || savingReview || uploadingIndex !== null || bulkUploading
+                        dirty || rawEditorOpen || editingIndex === index || savingReview || uploadingIndex !== null || bulkUploading
                           ? styles.disabled
                           : ""
                       }`}
@@ -581,7 +579,7 @@ export function CharacterPreview({ toolId, file, refreshKey, held, onStatus }: V
                         type="file"
                         accept="image/png,image/jpeg,image/webp,image/gif,image/avif"
                         aria-label={`Choose local portrait for ${character.name}`}
-                        disabled={dirty || rawEditorOpen || editingIndex === index || removeIndex !== null || savingReview || uploadingIndex !== null || bulkUploading}
+                        disabled={dirty || rawEditorOpen || editingIndex === index || savingReview || uploadingIndex !== null || bulkUploading}
                         onChange={(event) => {
                           const image = event.currentTarget.files?.[0];
                           event.currentTarget.value = "";
@@ -669,36 +667,14 @@ export function CharacterPreview({ toolId, file, refreshKey, held, onStatus }: V
                     >
                       Edit character
                     </button>
-                    {removeIndex === index ? (
-                      <>
-                        <span className={styles.removePrompt}>Remove {character.name}?</span>
-                        <button
-                          type="button"
-                          className={`${styles.actionButton} ${styles.removeButton}`}
-                          disabled={savingReview || uploadingIndex !== null || bulkUploading}
-                          onClick={() => void removeCharacter(index)}
-                        >
-                          {savingReview ? "Removing…" : "Confirm remove"}
-                        </button>
-                        <button
-                          type="button"
-                          className={styles.actionButton}
-                          disabled={savingReview || uploadingIndex !== null || bulkUploading}
-                          onClick={() => setRemoveIndex(null)}
-                        >
-                          Cancel
-                        </button>
-                      </>
-                    ) : (
-                      <button
-                        type="button"
-                        className={`${styles.actionButton} ${styles.removeButton}`}
-                        disabled={dirty || rawEditorOpen || savingReview || uploadingIndex !== null || bulkUploading}
-                        onClick={() => setRemoveIndex(index)}
-                      >
-                        Remove character
-                      </button>
-                    )}
+                    <button
+                      type="button"
+                      className={`${styles.actionButton} ${styles.removeButton}`}
+                      disabled={dirty || rawEditorOpen || savingReview || uploadingIndex !== null || bulkUploading}
+                      onClick={() => void removeCharacter(index)}
+                    >
+                      {savingReview ? "Removing…" : "Remove character"}
+                    </button>
                   </div>
                 )}
               </li>

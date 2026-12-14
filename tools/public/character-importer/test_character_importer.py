@@ -8,6 +8,7 @@ from unittest.mock import Mock, patch
 from fetch_characters import (
     fetch_animeplanet_html,
     fetch_anilist,
+    fetch_fandom,
     main,
     parse_args,
     resolve_comick_title,
@@ -118,6 +119,60 @@ class TitleMatchingTests(unittest.TestCase):
             path.write_text(page, encoding="utf-8")
             _, _, characters = fetch_animeplanet_html(path)
         self.assertEqual([c["name"] for c in characters], ["Aiyla Triss", "Charles Ravenpor II"])
+
+    def test_fandom_category_fetches_characters_and_portraits(self):
+        payload = {
+            "query": {
+                "general": {"sitename": "The Knight Who Only Lives Today Wiki"},
+                "pages": {
+                    "10": {
+                        "pageid": 10,
+                        "title": "Encrid",
+                        "fullurl": "https://example.fandom.com/wiki/Encrid",
+                        "original": {"source": "https://static.wikia.nocookie.net/img/encrid.jpg"},
+                    },
+                    "11": {
+                        "pageid": 11,
+                        "title": "Aizen",
+                        "fullurl": "https://example.fandom.com/wiki/Aizen",
+                    },
+                },
+            }
+        }
+        with patch("fetch_characters.http_json", return_value=payload):
+            series, source, chars = fetch_fandom("https://example.fandom.com/wiki/Category:Characters")
+        self.assertEqual(series, "The Knight Who Only Lives Today")
+        self.assertEqual(source, "Fandom example.fandom.com")
+        self.assertEqual([c["name"] for c in chars], ["Aizen", "Encrid"])
+        self.assertEqual(chars[1]["image_url"], "https://static.wikia.nocookie.net/img/encrid.jpg")
+
+    def test_fandom_infobox_extracts_tags_and_native_name(self):
+        payload = {
+            "query": {
+                "general": {"sitename": "The Knight Who Only Lives Today Wiki"},
+                "pages": {
+                    "1": {
+                        "pageid": 1,
+                        "title": "Aisia",
+                        "fullurl": "https://example.fandom.com/wiki/Aisia",
+                        "revisions": [{
+                            "slots": {
+                                "main": {
+                                    "*": "{{Character|status=Alive|species=Human|gender=Female|hair=Orange|affiliation=[[Knights of the Red Cloak]]|occupation=Junior Knight|hangul=에이시아}}"
+                                }
+                            }
+                        }],
+                    }
+                },
+            }
+        }
+        with patch("fetch_characters.http_json", return_value=payload):
+            _, _, chars = fetch_fandom("https://example.fandom.com/wiki/Category:Characters")
+        self.assertEqual(chars[0]["native"], "에이시아")
+        self.assertEqual(
+            chars[0]["tags"],
+            ["Knights of the Red Cloak", "Junior Knight", "Human", "Female", "Orange"],
+        )
 
 
 class ComicKResolutionTests(unittest.TestCase):

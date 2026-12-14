@@ -211,6 +211,200 @@ def _normalize_animeplanet_name(name):
     return " ".join(words)
 
 
+_FANDOM_TAG_KEYS = (
+    "affiliation",
+    "occupation",
+    "species",
+    "gender",
+    "hair",
+    "hair color",
+    "eyes",
+    "eye color",
+    "aliases",
+    "alias",
+)
+_FANDOM_NATIVE_KEYS = ("hangul", "korean", "japanese", "kanji", "native")
+
+
+def _clean_wiki_value(raw):
+    text = re.sub(r"<ref[^>]*>.*?</ref>", " ", raw, flags=re.I | re.S)
+    text = re.sub(r"<ref[^>]*/?>", " ", text, flags=re.I)
+    text = re.sub(r"<br\s*/?>", "\n", text, flags=re.I)
+    text = re.sub(r"<[^>]+>", " ", text)
+    text = re.sub(r"\[\[[^|\]]+\|([^\]]+)\]\]", r"\1", text)
+    text = re.sub(r"\[\[([^\]]+)\]\]", r"\1", text)
+    text = re.sub(r"'{2,}", "", text)
+    items = []
+    for line in text.splitlines():
+        item = clean(re.sub(r"^\s*[*•-]+\s*", "", line))
+        if item and item.casefold() != "spoiler":
+            items.append(item)
+    return items
+
+
+def _parse_fandom_infobox(wikitext):
+    """Extract native name and infobox trait tags from a Fandom character page's wikitext."""
+    start = wikitext.find("{{")
+    if start < 0:
+        return "", []
+    depth = 0
+    end = -1
+    i = start
+    while i < len(wikitext) - 1:
+        two = wikitext[i : i + 2]
+        if two == "{{":
+            depth += 1
+            i += 2
+            continue
+        if two == "}}":
+            depth -= 1
+            i += 2
+            if depth == 0:
+                end = i - 2
+                break
+            continue
+        i += 1
+    body = wikitext[start + 2 : end] if end > start else wikitext[start + 2 :]
+
+    fields = {}
+    parts = []
+    cur = []
+    tmpl_depth = link_depth = 0
+    in_gallery = False
+    j = 0
+    while j < len(body):
+        if body[j : j + 9].lower() == "<gallery>":
+            in_gallery = True
+        elif body[j : j + 10].lower() == "</gallery>":
+            in_gallery = False
+        two = body[j : j + 2]
+        if two == "{{":
+            tmpl_depth += 1
+            cur.append(two)
+            j += 2
+            continue
+        if two == "}}" and tmpl_depth > 0:
+            tmpl_depth -= 1
+            cur.append(two)
+            j += 2
+            continue
+        if two == "[[":
+            link_depth += 1
+            cur.append(two)
+            j += 2
+            continue
+        if two == "]]" and link_depth > 0:
+            link_depth -= 1
+            cur.append(two)
+            j += 2
+            continue
+        if body[j] == "|" and tmpl_depth == 0 and link_depth == 0 and not in_gallery:
+            parts.append("".join(cur))
+            cur = []
+            j += 1
+            continue
+        cur.append(body[j])
+        j += 1
+    parts.append("".join(cur))
+
+    for part in parts[1:]:
+        if "=" not in part:
+            continue
+        k, v = part.split("=", 1)
+        key = clean(k).casefold()
+        if key:
+            fields[key] = v
+
+    native = ""
+    for k in _FANDOM_NATIVE_KEYS:
+        vals = _clean_wiki_value(fields.get(k, ""))
+        if vals:
+            native = vals[0]
+            break
+
+    tags = []
+    seen = set()
+    for k in _FANDOM_TAG_KEYS:
+        for item in _clean_wiki_value(fields.get(k, "")):
+            norm = item.casefold()
+            if norm not in seen:
+                seen.add(norm)
+                tags.append(item)
+    return native, tags
+
+
+def fetch_fandom(query):
+    """Fetch characters, infobox tags/aliases, and portraits from a Fandom wiki Category:Characters page via MediaWiki API."""
+    parsed = urllib.parse.urlparse(query.strip())
+    if not parsed.netloc or "fandom.com" not in parsed.netloc.lower():
+        raise ValueError(f"Not a Fandom wiki URL: {query!r}")
+    base = f"{parsed.scheme or 'https'}://{parsed.netloc}"
+    cat_match = re.search(r"/wiki/(Category:[^?#]+)", parsed.path, re.I)
+    category = urllib.parse.unquote(cat_match.group(1)) if cat_match else "Category:Characters"
+
+    pages_by_id = {}
+    series_title = ""
+    gcmcontinue = ""
+    for _ in range(30):
+        params = {
+            "action": "query",
+            "generator": "categorymembers",
+            "gcmtitle": category,
+            "gcmlimit": "50",
+            "gcmnamespace": "0",
+            "prop": "pageimages|info|revisions",
+            "inprop": "url",
+            "piprop": "original|thumbnail",
+            "pithumbsize": "600",
+            "rvprop": "content",
+            "rvslots": "main",
+            "format": "json",
+        }
+        if not series_title:
+            params["meta"] = "siteinfo"
+            params["siprop"] = "general"
+        if gcmcontinue:
+            params["gcmcontinue"] = gcmcontinue
+        url = f"{base}/api.php?{urllib.parse.urlencode(params)}"
+        payload = http_json(url)
+        query_data = payload.get("query") or {}
+        if not series_title:
+            site_name = clean((query_data.get("general") or {}).get("sitename") or "")
+            series_title = re.sub(r"\s+Wiki$", "", site_name, flags=re.I) or parsed.netloc.split(".")[0]
+        for pid, page in (query_data.get("pages") or {}).items():
+            if isinstance(page, dict):
+                pages_by_id[pid] = page
+        cont = (payload.get("continue") or {}).get("gcmcontinue")
+        if not cont or cont == gcmcontinue:
+            break
+        gcmcontinue = cont
+
+    chars = []
+    seen = set()
+    for page in sorted(pages_by_id.values(), key=lambda p: clean(p.get("title") or "").casefold()):
+        name = clean(page.get("title") or "")
+        if not name or name.casefold() in seen:
+            continue
+        seen.add(name.casefold())
+        img = (page.get("original") or {}).get("source") or (page.get("thumbnail") or {}).get("source") or ""
+        wikitext = ""
+        revs = page.get("revisions") or []
+        if revs and isinstance(revs[0], dict):
+            wikitext = ((revs[0].get("slots") or {}).get("main") or {}).get("*") or ""
+        native, tags = _parse_fandom_infobox(wikitext)
+        chars.append({
+            "name": name,
+            "native": native,
+            "role": "supporting",
+            "image_url": img,
+            "source": clean(page.get("fullurl") or ""),
+            "tags": tags,
+        })
+    if not chars:
+        raise ValueError(f"Fandom had no characters in {category} on {parsed.netloc}")
+    return series_title, f"Fandom {parsed.netloc}", chars
+
+
 class _AnimePlanetCharacterParser(HTMLParser):
     def __init__(self):
         super().__init__(convert_charrefs=True)
@@ -473,8 +667,8 @@ def resolve_comick_title(api, query):
 def parse_args():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--title", "--slug", "--comick-url", dest="title", default="", help="ComicK manga link, slug, or title query")
-    parser.add_argument("--source", choices=("anilist", "animeplanet-html"), default="anilist")
-    parser.add_argument("--source-query", "--source-url", dest="source_query", default="", help="Optional AniList manga URL")
+    parser.add_argument("--source", choices=("anilist", "fandom", "animeplanet-html"), default="anilist")
+    parser.add_argument("--source-query", "--source-url", dest="source_query", default="", help="Optional AniList manga URL or Fandom wiki URL")
     parser.add_argument("--source-file", type=Path, default=DATA_DIR / "source.html", help="Saved Anime-Planet characters page HTML")
     parser.add_argument("--images", dest="images", action="store_true", default=None, help="download portrait images")
     parser.add_argument("--no-images", dest="images", action="store_false", help="keep portrait URLs instead of downloading images")
@@ -498,7 +692,7 @@ def main():
     source_links = [
         link.rstrip(",;")
         for link in bundle_links
-        if re.search(r"anilist\.(?:co|org)/manga/", link, re.I)
+        if re.search(r"anilist\.(?:co|org)/manga/|fandom\.com/", link, re.I)
     ]
     if comick_links:
         query = comick_links[0]
@@ -542,14 +736,24 @@ def main():
     source = args.source
     source_query = clean(getattr(args, "source_query", ""))
     source_file = Path(getattr(args, "source_file", DATA_DIR / "source.html"))
-    order = ["animeplanet_html"] if source == "animeplanet-html" else ["anilist"]
+    if source == "animeplanet-html":
+        order = ["animeplanet_html"]
+    elif source == "fandom" or re.search(r"fandom\.com/", source_query, re.I):
+        order = ["fandom"]
+    else:
+        order = ["anilist"]
 
     series_title = source_tag = ""
     characters = []
     failures = {}
     primary_failures = {}
     for provider in order:
-        provider_queries = [str(source_file)] if provider == "animeplanet_html" else []
+        if provider == "animeplanet_html":
+            provider_queries = [str(source_file)]
+        elif provider == "fandom":
+            provider_queries = [source_query] if source_query else []
+        else:
+            provider_queries = []
         explicit_provider_query = False
         if provider == "anilist" and source_query:
             if re.search(r"anilist\.(?:co|org)/manga/", source_query, re.I):
@@ -563,6 +767,8 @@ def main():
             try:
                 if provider == "anilist":
                     series_title, source_tag, characters = fetch_anilist(provider_query)
+                elif provider == "fandom":
+                    series_title, source_tag, characters = fetch_fandom(provider_query)
                 else:
                     series_title, source_tag, characters = fetch_animeplanet_html(Path(provider_query))
                 if characters:

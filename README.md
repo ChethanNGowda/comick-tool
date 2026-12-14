@@ -31,7 +31,10 @@ ComicK Tools does the repetitive part for you. You give it the information once,
 | Tool | Who can use it | What it does |
 | --- | --- | --- |
 | [**Crunchyroll Importer**](tools/public/crunchyroll-importer/README.md) | Anyone with a ComicK account | Turns a season from Crunchyroll into ComicK episodes, with titles, dates, durations and preview images. |
+| [**Airing Episode Watcher**](tools/public/airing-watcher/README.md) | Anyone with a ComicK account | Watches airing anime by ComicK link, checks AniList/TVmaze for newly aired episodes missing on ComicK, and formats them from TVmaze or Jikan for review and upload. |
+| [**Jikan (MAL) Importer**](tools/public/jikan-importer/README.md) | Anyone with a ComicK account | Imports MyAnimeList episode titles, air dates, and automatic filler/recap tags via Jikan (`api.jikan.moe/v4`). |
 | [**AniList Character Importer**](tools/public/character-importer/README.md) | Anyone with a ComicK account | Finds a ComicK manga title, fetches matching characters from AniList, lets you review/number/edit characters (with tags as aliases and bulk local portrait matching), and submits requests by all, limit, name, or number. |
+| [**Fandom Character Importer**](tools/public/fandom-character-importer/README.md) | Anyone with a ComicK account | Fetches numbered characters and portraits from a Fandom wiki `Category:Characters` page, lets you review/edit them, and submits character requests to ComicK. |
 | [**Anime-Planet HTML Character Importer**](tools/public/animeplanet-character-importer/README.md) | Anyone with a ComicK account | Imports numbered characters from a saved Anime-Planet manga page HTML, supports bulk matching browser-saved `*_files` portraits, edits tags/aliases one per line, and submits requests by all, limit, or number. |
 | [**TVmaze Importer**](tools/public/tvmaze-importer/README.md) | Anyone with a ComicK account | Finds a TV series through TVmaze's public JSON API and prepares episode metadata and cached previews for review and ComicK upload. |
 | [**IMDb Metadata Importer**](tools/public/imdb-importer/README.md) | Anyone with a ComicK account | Reviews locally supplied IMDb episode JSON and uploads metadata; image data is ignored. |
@@ -46,9 +49,7 @@ You need two free programs, then a double click.
 
 ### 1. Download ComicK Tools
 
-Click the green **Code** button at the top of this page and pick **Download ZIP**, then unzip it somewhere easy to find, like your Documents folder.
-
-This project is already checked out locally, so no additional clone step is needed.
+Click the green **Code** button at the top of this page and pick **Download ZIP**, then unzip it somewhere easy to find, like your Documents folder (or clone with `git clone`).
 
 ### 2. Install Python and Node.js
 

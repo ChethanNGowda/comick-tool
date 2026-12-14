@@ -14,6 +14,7 @@ const icons: Record<string, LucideIcon> = {
   "public/scanlation-coverage": BookOpen,
   "public/character-importer": Users,
   "public/animeplanet-character-importer": Users,
+  "public/fandom-character-importer": Users,
   "public/airing-watcher": Bell,
   "public/comick-comix-comparison": BookOpen,
   "admin/mass-deleter": Trash2,
@@ -24,6 +25,7 @@ const comicToolIds = new Set([
   "public/scanlation-coverage",
   "public/character-importer",
   "public/animeplanet-character-importer",
+  "public/fandom-character-importer",
   "public/comick-comix-comparison",
 ]);
 
